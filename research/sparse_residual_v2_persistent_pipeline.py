@@ -43,12 +43,13 @@ class RamMonitor:
                 "sampled_simultaneous_peak_kib": max(self.samples_kib, default=0)}
 
 
-def worker_main(slot: int, connection, workers: int, scoring_workers: int, transform_workers: int, run_name: str) -> None:
+def worker_main(slot: int, connection, workers: int, scoring_workers: int, transform_workers: int, run_name: str,
+                downstream: bool = False) -> None:
     started = time.monotonic()
     try:
         from sparse_residual_v2_fullcuda_native import NativeRoleEncoder
 
-        with NativeRoleEncoder(workers, scoring_workers, transform_workers) as encoder:
+        with NativeRoleEncoder(workers, scoring_workers, transform_workers, downstream=downstream) as encoder:
             connection.send({"type": "ready", "slot": slot, "startup_seconds": time.monotonic() - started})
             while True:
                 job = connection.recv()
@@ -65,7 +66,7 @@ def worker_main(slot: int, connection, workers: int, scoring_workers: int, trans
 
 
 def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_workers: int,
-              output: Path, transform_workers: int = 4) -> dict:
+              output: Path, transform_workers: int = 4, downstream: bool = False) -> dict:
     if queue_size not in (2, 4, 6) or slots < 1 or slots > queue_size:
         raise ValueError("queue size must be 2, 4 or 6 and slots must be in 1..queue_size")
     context = mp.get_context("spawn")
@@ -78,7 +79,8 @@ def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_
     try:
         for slot in range(slots):
             parent, child = context.Pipe(duplex=True)
-            process = context.Process(target=worker_main, args=(slot, child, workers, scoring_workers, transform_workers, run_name))
+            process = context.Process(target=worker_main,
+                                      args=(slot, child, workers, scoring_workers, transform_workers, run_name, downstream))
             process.start()
             child.close()
             processes.append(process)
@@ -121,8 +123,9 @@ def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_
         rows = []
         for message in results:
             metrics = message["metrics"]
-            if not metrics["bit_identical_stream"] or not metrics["states_and_scales_exact"]:
-                raise ValueError("worker returned a non-exact stream")
+            valid = metrics.get("validation_passed", False) if downstream else metrics["bit_identical_stream"]
+            if not valid or not metrics["states_and_scales_exact"]:
+                raise ValueError("worker returned an invalid stream")
             rows.append({
                 "slot": message["slot"],
                 "index": message["job"][0],
@@ -138,6 +141,8 @@ def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_
                 "max_rss_kib": metrics["max_rss_kib"],
                 "stream_sha256": metrics["stream_sha256"],
                 "states_scales_and_stream_exact": True,
+                "bit_identical_stream": metrics["bit_identical_stream"],
+                "validation_passed": True,
             })
         peak_rss = max(row["max_rss_kib"] for row in rows)
         slot_peaks = {}
@@ -166,6 +171,9 @@ def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_
             "ram_monitor": ram,
             "gpu_monitor": gpu,
             "all_states_scales_and_streams_exact": True,
+            "all_validation_passed": True,
+            "all_bit_identical_streams": all(row["bit_identical_stream"] is True for row in rows),
+            "downstream": downstream,
             "roles": rows,
             "full_model_encoding_started": False,
         }
@@ -250,6 +258,7 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=24)
     parser.add_argument("--scoring-workers", type=int, default=8)
     parser.add_argument("--transform-workers", type=int, default=4)
+    parser.add_argument("--downstream", action="store_true")
     parser.add_argument("--output", type=Path, default=ROOT / "results" / "sparse-residual-v2-persistent-pipeline.json")
     args = parser.parse_args()
     if args.suite:
@@ -257,7 +266,7 @@ def main() -> None:
     else:
         output = args.output.with_name(f"sparse-residual-v2-persistent-{args.run_name}.json")
         run_queue(args.queue_size, args.slots, args.run_name, args.workers, args.scoring_workers, output,
-                  args.transform_workers)
+                  args.transform_workers, downstream=args.downstream)
 
 
 if __name__ == "__main__":

@@ -1,17 +1,21 @@
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 
-from ae_weight_screen import inverse_regularize
+from ae_weight_screen import inverse_regularize, reconstruction_metrics
 from alternative_codec_v2_combined_codec import decode_custom_stream, serialize_custom_stream
+from alternative_codec_v2_mixed_rates import fixed_codebooks
 from datafree_proxy_ablation import (RATES, build_weighted_cache, downstream_refinement, normalized_mean_square,
                                      output_metrics, select_states, serialize_with_scale_payload, silu,
                                      weighted_direction, weighted_score)
 from full_pin_fast import decode_states, encode
 from path_select_fast import select_direction
+from sparse_residual_v2_fullcuda_native import NativeRoleEncoder
 from stq import pair_decode, tensor_core_perm, tile_codewords
 from stq_datafree import TileEncoder, all_tiles, regularize
 
@@ -181,6 +185,72 @@ class DataFreeProxyTest(unittest.TestCase):
         metrics = output_metrics(reference, reference)
         self.assertEqual(metrics["relative_mse"], 0.0)
         self.assertAlmostEqual(metrics["cosine"], 1.0)
+    def test_native_downstream_encoder_validates_expected_stream(self):
+        rng = np.random.default_rng(12051)
+        original = rng.standard_normal((128, 128)).astype(np.float32)
+        inner, suh, svh = regularize(original, "native-downstream-test")
+        role = {"role": "gate", "original": original, "tiles": all_tiles(inner),
+                "suh": suh.astype(np.float16), "svh": svh.astype(np.float16)}
+        down = rng.standard_normal((128, 128)).astype(np.float32)
+        roles = [role, {"role": "up", "original": down.copy()}, {"role": "down", "original": down}]
+        full = rng.integers(0, 65536, (64, 128), dtype=np.uint16)
+        short = rng.integers(0, 65536, (64, 128), dtype=np.uint16)
+        full_tiles = decode_states(full, 28)
+        short_tiles = decode_states(short, 28)
+        full_options = np.repeat(full[None, :, :], len(RATES), axis=0)
+        short_options = np.repeat(short[None, :, :], len(RATES), axis=0)
+        full_tile_options = np.repeat(full_tiles[None, :, :], len(RATES), axis=0)
+        short_tile_options = np.repeat(short_tiles[None, :, :], len(RATES), axis=0)
+        selection = np.full(64, 2, dtype=np.int64)
+        flags = np.zeros(64, dtype=np.int64)
+        baseline = serialize_custom_stream(short, selection, flags, RATES, role["suh"], role["svh"])
+        expected = downstream_refinement(role, selection, short, short_tiles, full_options, short_options,
+                                         full_tile_options, short_tile_options, down)
+        expected_stream = serialize_custom_stream(expected["states"], selection, flags, RATES,
+                                                  role["suh"], role["svh"])
+        calls = {}
+
+        def fake_evaluate(role, codebooks, workers, allow_custom, block_count, index, cache_dir,
+                          stream_path, state_refiner):
+            self.assertFalse(allow_custom)
+            self.assertEqual(block_count, 0)
+            calls["refiner"] = state_refiner
+            selected = state_refiner(role=role, selection=selection, states=short, tiles=short_tiles,
+                                     full_states=full_options, short_states=short_options,
+                                     full_tiles=full_tile_options, short_tiles=short_tile_options)
+            stream = serialize_custom_stream(selected["states"], selection, flags, RATES,
+                                             role["suh"], role["svh"], scale_payload=role.get("scale_payload"))
+            Path(stream_path).write_bytes(stream)
+            return {"candidate_metrics": reconstruction_metrics(role["original"], selected["public"]),
+                    "state_refinement": {"direction": selected["direction"]}}
+
+        encoder = NativeRoleEncoder.__new__(NativeRoleEncoder)
+        encoder.downstream = True
+        encoder.model = Path("unused")
+        encoder.expert_offset = 0
+        encoder.workers = 1
+        encoder.scoring_workers = 1
+        encoder.transform_workers = 1
+        encoder.native_scoring = False
+        encoder.codebooks = fixed_codebooks(RATES)
+        with tempfile.TemporaryDirectory() as directory, \
+                patch("sparse_residual_v2_fullcuda_native.load_expert", return_value=roles), \
+                patch("sparse_residual_v2_fullcuda_native.combined.evaluate", side_effect=fake_evaluate):
+            directory = Path(directory)
+            reference = directory / "baseline.bin"
+            expected_path = directory / "expected.bin"
+            reference.write_bytes(baseline)
+            expected_path.write_bytes(expected_stream)
+            stream_path = directory / "candidate.bin"
+            document = encoder.encode(0, "gate", reference, directory / "result.json", stream_path,
+                                      expected_stream=expected_path)
+            actual = stream_path.read_bytes()
+        self.assertIsNotNone(calls["refiner"])
+        self.assertTrue(document["validation_passed"])
+        self.assertTrue(document["bit_identical_stream"])
+        self.assertTrue(document["baseline_maps_scales_and_bytes_verified"])
+        self.assertTrue(document["scale_payload_preserved"])
+        self.assertEqual(actual, expected_stream)
 
 
 if __name__ == "__main__":

@@ -82,6 +82,8 @@ State selection uses weights only; generated inputs evaluate the resulting strea
 
 The optional CUDA `state_refiner` hook reproduces the expert-12051 gate candidate exactly: 2,595,324 bytes and SHA-256 `564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908`. A one-byte mismatch was isolated to the zlib representation of identical FP16 scales, with zero differing trellis states or rate selections. Preserving and validating the original scale payload eliminated that container-level difference. The scale-payload round-trip and mismatch-rejection tests pass. See the [integration record](../results/downstream-encoder-integration-cuda.json).
 
+The persistent `NativeRoleEncoder` and worker queue now accept guarded downstream streams, preserve baseline scale payloads, and validate unchanged maps, scales, bytes, and original-weight MSE. Ten focused downstream tests pass, including a mocked persistent-encoder control path. Full-matrix persistent-mode validation and its incremental encoding cost remain pending.
+
 ## Full-model MSE/cosine ablation
 
 A separate full-model comparison uses fixed-n28 PAIR1 and the existing complete compact MSE-oriented model as its baseline. For each normalized tile, it selects full or shortened trellis states by `relative MSE + 1.0 * (1 - cosine)`. All experts use the same deterministic weight-only rule; no KLD or text result is used to choose the weight or states. Raw scales, rate, Engram, and packed size remain unchanged.
@@ -131,7 +133,7 @@ The earlier working-source suite reported **177 passed, 1 skipped, and 175 subte
 ## Next decision points
 
 1. Pin the numerical backend and record the resulting stream hashes for full-model reproduction.
-2. Integrate the guarded downstream refinement into the persistent encoder and measure its incremental encoding cost.
+2. Validate the persistent downstream mode on full matrices and measure its incremental encoding cost.
 3. Reach a practical full-model encoding time while preserving exact output guarantees.
 4. Encode and validate the selected rule model-wide.
 5. Run paired native-engine KLD/top-1/PPL measurements, record RAM/VRAM and SSD spill, then benchmark end-to-end decode and prefill against matched STQ.

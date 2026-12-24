@@ -136,7 +136,7 @@ cmake --build --preset release --target vpair_rows_test stq_pair1_parity --paral
 ctest --test-dir build --output-on-failure --parallel 1 -R '^(vpair_rows_test|stq_pair1_parity)$'
 ```
 
-Run those commands in `basalt/`. The separate working-source research suite previously reported 177 passed, one skipped, and 175 subtests passed. The newer focused checks reported **9 downstream-proxy tests, 2 combined-codec tests, and 4 cosine-objective tests passed** on the working source. The complete research suite has **not** been revalidated on this public snapshot: optional helper libraries and private model/stream fixtures are needed for all of its tests.
+Run those commands in `basalt/`. The separate working-source research suite previously reported 177 passed, one skipped, and 175 subtests passed. The newer focused checks reported **10 downstream-proxy tests, 2 combined-codec tests, and 4 cosine-objective tests passed** on the working source. The complete research suite has **not** been revalidated on this public snapshot: optional helper libraries and private model/stream fixtures are needed for all of its tests.
 
 Core research helpers can be built with CMake:
 
