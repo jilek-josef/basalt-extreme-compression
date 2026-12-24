@@ -80,6 +80,21 @@ The rerun exposed a guard bug: weighted baseline error had been compared with un
 
 State selection uses weights only; generated inputs evaluate the resulting streams and do not tune the selection. Evidence: [four-expert independent verification](../results/datafree-downstream-four-experts.json), [corrected original-pair run](../results/datafree-downstream-guarded-v2.json), [expert 1001](../results/datafree-downstream-heldout-1001.json), and [expert 7003](../results/datafree-downstream-heldout-7003.json).
 
+The optional CUDA `state_refiner` hook reproduces the expert-12051 gate candidate exactly: 2,595,324 bytes and SHA-256 `564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908`. A one-byte mismatch was isolated to the zlib representation of identical FP16 scales, with zero differing trellis states or rate selections. Preserving and validating the original scale payload eliminated that container-level difference. The scale-payload round-trip and mismatch-rejection tests pass. See the [integration record](../results/downstream-encoder-integration-cuda.json).
+
+## Full-model MSE/cosine ablation
+
+A separate full-model comparison uses fixed-n28 PAIR1 and the existing complete compact MSE-oriented model as its baseline. For each normalized tile, it selects full or shortened trellis states by `relative MSE + 1.0 * (1 - cosine)`. All experts use the same deterministic weight-only rule; no KLD or text result is used to choose the weight or states. Raw scales, rate, Engram, and packed size remain unchanged.
+
+The exact global-matrix version changed only six of 46,080 tiles relative to MSE-only on a real gate, so the full-model ablation uses the per-tile normalized objective instead. Four selector tests pass. The first two complete pilot experts improved both MSE and cosine:
+
+| Expert | Baseline MSE → candidate MSE | Baseline cosine → candidate cosine |
+|---|---:|---:|
+| 0 | 0.096919033 → 0.096194421 | 0.950306679 → 0.950688188 |
+| 1 | 0.096926694 → 0.096188065 | 0.950302234 → 0.950690703 |
+
+The resumable copy-on-write encoder checks every baseline expert's states and scales before changing only its packed trellis payload. The first five experts passed these checks. A complete run with four CUDA workers is in progress, followed automatically by a 25,600-row native KLD/top-1/PPL comparison against the existing MSE-only PAIR1 model and matched STQ. Full-model results are pending.
+
 Academic starting points for future work include HIGGS, QTIP, TurboQuant, ECASQ, entropy-constrained vector quantization, and universal neural-network compression. The experiments here borrow their mathematical ideas without importing activation-aware outer optimization. This comparison is empirical on selected matrices, not a proof of rate-distortion optimality.
 
 ## Native decoder

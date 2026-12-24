@@ -202,7 +202,9 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
     np.testing.assert_array_equal(baseline_decoded["public"], public)
     baseline_bytes = len(baseline_stream)
     baseline_metrics = region_metrics(selected, public)
-    scale_payload = zlib.compress(role["suh"].astype("<f2").tobytes() + role["svh"].astype("<f2").tobytes(), 9)
+    scale_payload = role.get("scale_payload")
+    if scale_payload is None:
+        scale_payload = zlib.compress(role["suh"].astype("<f2").tobytes() + role["svh"].astype("<f2").tobytes(), 9)
     candidate_history = []
     for iteration in range(3):
         if unchanged_deltas is not None:
@@ -237,7 +239,8 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
     if state_refiner is not None:
         if block_count != 0 or allow_custom:
             raise ValueError("state refinement requires a complete fixed-table matrix")
-        unrefined_stream = serialize_custom_stream(states, selection, custom_flags, RATES, role["suh"], role["svh"])
+        unrefined_stream = serialize_custom_stream(states, selection, custom_flags, RATES, role["suh"], role["svh"],
+                                                   scale_payload=scale_payload)
         unrefined_metrics = metrics
         refined = state_refiner(role=role, selection=selection, states=states, tiles=tiles,
                                 full_states=state_options[:, 0], short_states=state_options[:, 1],
@@ -248,7 +251,8 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
             raise AssertionError("state refinement regressed original-weight MSE")
         refinement_report = {key: value for key, value in refined.items() if key not in ("states", "tiles", "public")}
     flag_data = encode_rate_map(custom_flags, 2)
-    stream = serialize_custom_stream(states, selection, custom_flags, RATES, role["suh"], role["svh"])
+    stream = serialize_custom_stream(states, selection, custom_flags, RATES, role["suh"], role["svh"],
+                                     scale_payload=scale_payload)
     if unrefined_stream is not None and len(stream) != len(unrefined_stream):
         raise AssertionError("state refinement changed the stream byte count")
     decoded = decode_custom_stream(stream, RATES, rows, cols, codebooks, ids, role["tiles"])

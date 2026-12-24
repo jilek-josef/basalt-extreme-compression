@@ -87,6 +87,19 @@ Every expert improves output MSE and cosine; every role has non-worsening origin
 
 This is a weight-derived linearized proxy. Generated inputs are used only for evaluation, not to choose states; no real activations or text are used. No model-wide KLD benefit has been measured yet.
 
+The optional CUDA encoder refinement hook reproduces the validated expert-12051 gate stream **byte-for-byte**, including its exact scale payload. A one-byte reproduction difference was traced to the zlib representation of identical FP16 scales; preserving and validating that payload resolved it. See the [integration record](results/downstream-encoder-integration-cuda.json).
+
+### Full-model MSE/cosine ablation
+
+A separate full-model experiment uses the older fixed-**n=28 PAIR1** layout for faster encoding. Starting from the existing compact MSE-oriented pack, it chooses between full and shortened trellis states per tile using **normalized-tile relative MSE + 1.0 × (1 − cosine)**. Rates, raw FP16 scales, packing layout, Engram, and every other model component stay unchanged. The objective is fixed before KLD evaluation and uses no activation or text calibration.
+
+| Pilot expert | MSE, baseline → cosine variant | Mean-role cosine, baseline → cosine variant |
+|---|---:|---:|
+| 0 | 0.096919033 → 0.096194421 | 0.950306679 → 0.950688188 |
+| 1 | 0.096926694 → 0.096188065 | 0.950302234 → 0.950690703 |
+
+The complete run covers all **15,360 experts**, with independently checked baseline states/scales, native bit packing, resume checkpoints, and final section-hash verification. **Encoding is currently running; full-model KLD, top-1, PPL, memory, and speed are not yet measured.** The quality run is chained to start after a valid complete pack exists. See the [normalized-objective pilot](results/pair1-normalized-cosine-pilot.json), [five-expert pilot](results/pair1-cosine-five-expert-pilot.json), and [full-model encoder](research/pair1_cosine_pack.py).
+
 ## How the codec works
 
 - Normalize matrix rows and columns using FP16 row/column scales; the inverse transform uses two Hadamard transforms.
@@ -123,7 +136,7 @@ cmake --build --preset release --target vpair_rows_test stq_pair1_parity --paral
 ctest --test-dir build --output-on-failure --parallel 1 -R '^(vpair_rows_test|stq_pair1_parity)$'
 ```
 
-Run those commands in `basalt/`. The separate working-source research suite previously reported 177 passed, one skipped, and 175 subtests passed. The complete research suite has **not** been revalidated on this public snapshot: optional helper libraries and private model/stream fixtures are needed for all of its tests.
+Run those commands in `basalt/`. The separate working-source research suite previously reported 177 passed, one skipped, and 175 subtests passed. The newer focused checks reported **9 downstream-proxy tests, 2 combined-codec tests, and 4 cosine-objective tests passed** on the working source. The complete research suite has **not** been revalidated on this public snapshot: optional helper libraries and private model/stream fixtures are needed for all of its tests.
 
 Core research helpers can be built with CMake:
 

@@ -1,0 +1,35 @@
+{
+  "index": 12051,
+  "role": "gate",
+  "rate_n": 28,
+  "cosine_weight": 1.0,
+  "start": "short PAIR1",
+  "search_seconds": 1.822450003004633,
+  "results": {
+    "mse": {
+      "baseline_relative_mse": 0.09691163422848223,
+      "baseline_cosine": 0.9503098801438972,
+      "baseline_objective": 0.09691163422848223,
+      "relative_mse": 0.09610819109260799,
+      "cosine": 0.9507323681001911,
+      "objective": 0.09610819109260799,
+      "cosine_weight": 0.0,
+      "accepted_tile_choices": 19809,
+      "changed_tiles": 19809,
+      "selection_seconds": 10.956419922062196
+    },
+    "mse_cosine": {
+      "baseline_relative_mse": 0.09691163422848223,
+      "baseline_cosine": 0.9503098801438972,
+      "baseline_objective": 0.14660175408458506,
+      "relative_mse": 0.09610822436562876,
+      "cosine": 0.9507323645446253,
+      "objective": 0.14537585982100348,
+      "cosine_weight": 1.0,
+      "accepted_tile_choices": 19815,
+      "changed_tiles": 19815,
+      "selection_seconds": 10.746821461012587
+    }
+  },
+  "full_model_encoding_started": false
+}

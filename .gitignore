@@ -6,6 +6,8 @@
 /build/
 /build*/
 *.basalt
+*.basalt.*
+*.tmp
 *.bin
 *.safetensors
 *.npy

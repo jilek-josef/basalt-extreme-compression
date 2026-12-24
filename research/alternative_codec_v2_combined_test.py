@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+import zlib
 
 import numpy as np
 
@@ -42,6 +43,25 @@ class AlternativeCodecV2CombinedTest(unittest.TestCase):
                                       __import__('ae_weight_screen').inverse_regularize(
                                           __import__('ae_weight_screen').untile(decoded["tiles"], 128, 128),
                                           suh.astype(np.float16), svh.astype(np.float16)))
+    def test_preserved_scale_payload_roundtrip(self):
+        rng = np.random.default_rng(7003)
+        states = rng.integers(0, 65536, (64, 128), dtype=np.uint16)
+        rates = np.asarray([24, 26, 28, 30, 32], dtype=np.int64)
+        selection = np.zeros(64, dtype=np.int64)
+        custom = np.zeros(64, dtype=np.int64)
+        suh = rng.standard_normal(128).astype(np.float16)
+        svh = rng.standard_normal(128).astype(np.float16)
+        payload = zlib.compress(suh.tobytes() + svh.tobytes(), 0)
+        stream = serialize_custom_stream(states, selection, custom, rates, suh, svh, scale_payload=payload)
+        self.assertTrue(stream.endswith(payload))
+        codebooks = np.stack([pair_decode(np.arange(65536, dtype=np.uint16), int(rate)).view("<f2")
+                              for rate in rates])
+        decoded = decode_custom_stream(stream, rates, 128, 128, codebooks)
+        np.testing.assert_array_equal(decoded["suh"], suh)
+        np.testing.assert_array_equal(decoded["svh"], svh)
+        with self.assertRaises(ValueError):
+            serialize_custom_stream(states, selection, custom, rates, suh, svh,
+                                    scale_payload=zlib.compress(b"different scales"))
 
 
 if __name__ == "__main__":

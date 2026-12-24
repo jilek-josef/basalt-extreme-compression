@@ -1,0 +1,62 @@
+{
+  "index": 12051,
+  "role": "gate",
+  "rate_n": 28,
+  "objective": "per-tile normalized relative MSE + weight * (1 - cosine)",
+  "search_seconds": 5.766143895103596,
+  "results": {
+    "0.0": {
+      "baseline_relative_mse": 0.09691163422848223,
+      "baseline_cosine": 0.9503098801438972,
+      "baseline_objective": 0.09691163422848223,
+      "relative_mse": 0.09617760985306802,
+      "cosine": 0.9506958558612172,
+      "objective": 0.09617760985306802,
+      "cosine_weight": 0.0,
+      "baseline_normalized_objective": 0.09691941059683415,
+      "normalized_objective": 0.09618017405313131,
+      "changed_tiles": 21883,
+      "selection_seconds": 1.0046919169835746
+    },
+    "0.1": {
+      "baseline_relative_mse": 0.09691163422848223,
+      "baseline_cosine": 0.9503098801438972,
+      "baseline_objective": 0.10188064621409251,
+      "relative_mse": 0.0961784289155862,
+      "cosine": 0.9506954334722669,
+      "objective": 0.10110888556835951,
+      "cosine_weight": 0.1,
+      "baseline_normalized_objective": 0.1018679080517098,
+      "normalized_objective": 0.10108978126851018,
+      "changed_tiles": 21883,
+      "selection_seconds": 0.9940461600199342
+    },
+    "1.0": {
+      "baseline_relative_mse": 0.09691163422848223,
+      "baseline_cosine": 0.9503098801438972,
+      "baseline_objective": 0.14660175408458506,
+      "relative_mse": 0.09618256789124031,
+      "cosine": 0.9506932553110119,
+      "objective": 0.1454893125802284,
+      "cosine_weight": 1.0,
+      "baseline_normalized_objective": 0.14640438514559062,
+      "normalized_objective": 0.14527031096443618,
+      "changed_tiles": 21702,
+      "selection_seconds": 0.9985269679455087
+    },
+    "4.0": {
+      "baseline_relative_mse": 0.09691163422848223,
+      "baseline_cosine": 0.9503098801438972,
+      "baseline_objective": 0.2956721136528936,
+      "relative_mse": 0.0961921525471889,
+      "cosine": 0.950688245619696,
+      "objective": 0.29343917006840486,
+      "cosine_weight": 4.0,
+      "baseline_normalized_objective": 0.2948593087918599,
+      "normalized_objective": 0.29251510137950526,
+      "changed_tiles": 21454,
+      "selection_seconds": 0.9979048859095201
+    }
+  },
+  "full_model_encoding_started": false
+}

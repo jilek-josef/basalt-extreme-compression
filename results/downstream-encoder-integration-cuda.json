@@ -1,0 +1,23 @@
+{
+  "index": 12051,
+  "role": "gate",
+  "backend": "CUDA full and shortened searches",
+  "scale_payload_preserved": true,
+  "bit_identical_to_validated_candidate": true,
+  "bytes": 2595324,
+  "reference_bytes": 2595324,
+  "stream_sha256": "564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908",
+  "reference_sha256": "564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908",
+  "candidate_metrics": {
+    "relative_mse": 0.09525904967937596,
+    "cosine": 0.9511798015130696,
+    "sse": 499.71935728551415
+  },
+  "state_refinement": {
+    "weighted_sse": 499.6545557495427,
+    "accepted": 7393,
+    "direction": "full_to_short",
+    "accepted_full_to_short": 7393,
+    "accepted_short_to_full": 0
+  }
+}

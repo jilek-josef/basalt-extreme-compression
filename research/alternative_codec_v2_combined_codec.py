@@ -14,7 +14,8 @@ from stq import tile_codewords
 
 
 def serialize_custom_stream(states: np.ndarray, selection: np.ndarray, custom: np.ndarray,
-                            rates: np.ndarray, suh: np.ndarray, svh: np.ndarray) -> bytes:
+                            rates: np.ndarray, suh: np.ndarray, svh: np.ndarray,
+                            scale_payload: bytes | None = None) -> bytes:
     states = np.ascontiguousarray(states, dtype=np.uint16)
     selection = np.asarray(selection, dtype=np.int64)
     custom = np.asarray(custom, dtype=np.int64)
@@ -22,7 +23,11 @@ def serialize_custom_stream(states: np.ndarray, selection: np.ndarray, custom: n
         raise ValueError("invalid custom stream shapes")
     if np.any((custom < 0) | (custom > 1)):
         raise ValueError("custom flags must be binary")
-    scale_payload = zlib.compress(suh.astype("<f2").tobytes() + svh.astype("<f2").tobytes(), 9)
+    scale_data = suh.astype("<f2").tobytes() + svh.astype("<f2").tobytes()
+    if scale_payload is None:
+        scale_payload = zlib.compress(scale_data, 9)
+    elif zlib.decompress(scale_payload) != scale_data:
+        raise ValueError("scale payload does not match the supplied scales")
     parts = [None] * len(states)
     for option, rate in enumerate(rates):
         indices = np.flatnonzero(selection == option)
