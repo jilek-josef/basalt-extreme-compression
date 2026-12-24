@@ -139,18 +139,32 @@ def select_states(original: np.ndarray, full_states: np.ndarray, short_states: n
         if baseline_states is None or baseline_tiles is None:
             raise ValueError("baseline states and tiles must be supplied together")
         public = inverse_regularize(untile(baseline_tiles, *original.shape), suh, svh)
-        delta = public.astype(np.float64) - original.astype(np.float64)
+        baseline_delta = public.astype(np.float64) - original.astype(np.float64)
+        delta = baseline_delta
         if row_weights is not None:
             delta = delta * np.sqrt(row_weights)[:, None]
         if col_weights is not None:
             delta = delta * np.sqrt(col_weights)[None, :]
         baseline_sse = float(np.sum(delta * delta))
         candidate_delta = chosen["public"].astype(np.float64) - original.astype(np.float64)
-        if baseline_sse <= chosen["weighted_sse"] or float(np.sum(delta * delta)) <= float(np.sum(candidate_delta * candidate_delta)):
+        if baseline_sse <= chosen["weighted_sse"] or float(np.sum(baseline_delta * baseline_delta)) <= float(np.sum(candidate_delta * candidate_delta)):
             chosen = {"states": baseline_states.copy(), "tiles": baseline_tiles.copy(), "public": public,
                       "weighted_sse": baseline_sse, "accepted": 0, "direction": "baseline",
                       "accepted_full_to_short": 0, "accepted_short_to_full": 0}
     return chosen
+
+
+def downstream_refinement(role: dict, selection: np.ndarray, states: np.ndarray, tiles: np.ndarray,
+                          full_states: np.ndarray, short_states: np.ndarray,
+                          full_tiles: np.ndarray, short_tiles: np.ndarray,
+                          down_original: np.ndarray | None) -> dict:
+    tile_indices = np.arange(len(selection))
+    row_weights = normalized_mean_square(down_original, axis=0) if role["role"] in ("gate", "up") else None
+    cache = build_weighted_cache(role["suh"], role["svh"], *role["original"].shape, row_weights, None)
+    return select_states(role["original"], full_states[selection, tile_indices],
+                         short_states[selection, tile_indices], full_tiles[selection, tile_indices],
+                         short_tiles[selection, tile_indices], selection, role["suh"], role["svh"], cache,
+                         row_weights, None, states, tiles)
 
 
 def output_metrics(reference: np.ndarray, restored: np.ndarray) -> dict:
@@ -172,14 +186,17 @@ def weight_metrics(original: np.ndarray, restored: np.ndarray) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Data-free fixed-rate full-to-short proxy ablation")
-    parser.add_argument("--index", type=int, choices=(12051, 8298))
+    parser.add_argument("--index", type=int, choices=(12051, 8298, 1001, 7003))
     parser.add_argument("--role", choices=("gate", "up", "down"))
-    parser.add_argument("--objective", choices=("identity", "input_diag", "downstream"))
+    parser.add_argument("--objective", choices=("identity", "input_diag", "downstream", "downstream_gate_up"))
     parser.add_argument("--output", type=Path, default=ROOT / "results" / "datafree-proxy-ablation.json")
+    parser.add_argument("--baseline-template", default="alternative-codec-v2-combined-fixed-full-{index}-{role}-fixed.bin")
     parser.add_argument("--stream", type=Path)
+    parser.add_argument("--save-streams", action="store_true",
+                        help="Persist every guarded variant in complete-experiment mode")
     args = parser.parse_args()
-    if (args.role is None) != (args.objective is None):
-        parser.error("--role and --objective must be supplied together")
+    if args.role is not None and args.objective is None:
+        parser.error("--role requires --objective")
     if args.role is not None and args.index is None:
         parser.error("single-cell runs require --index")
     indices = [args.index] if args.index is not None else [12051, 8298]
@@ -194,6 +211,7 @@ def main() -> None:
             "identity": "Original-weight MSE; identity input covariance",
             "input_diag": "Normalized original-column mean-square diagonal input covariance",
             "downstream": "Gate/up output-channel importance from down input-column mean-square; down uses identity",
+            "downstream_gate_up": "The same gate/up output-channel importance, preserving the down stream exactly",
         },
         "evaluation_inputs": "np.random.default_rng(90211 + index).standard_normal((512,2304), dtype=np.float32)",
         "activation_calibration": False,
@@ -202,6 +220,11 @@ def main() -> None:
         "hessian_fisher_calibration": False,
         "end_to_end_calibration": False,
         "custom_tables_used": False,
+        "selection_guard": {
+            "proxy_objective_must_improve": True,
+            "original_weight_mse_must_not_worsen": True,
+            "serialized_bytes_must_not_increase": True,
+        },
         "results": [],
     }
     model = ROOT / "models" / "base" / "DeepSeek-V4.1-Flash-1214-01.basalt"
@@ -225,7 +248,7 @@ def main() -> None:
         for role_name in roles_to_run:
             role = roles[role_name]
             rows, cols = role["original"].shape
-            baseline_path = ROOT / "results" / f"alternative-codec-v2-combined-fixed-full-{index}-{role_name}-fixed.bin"
+            baseline_path = ROOT / "results" / args.baseline_template.format(index=index, role=role_name)
             baseline_stream = baseline_path.read_bytes()
             baseline = decode_custom_stream(baseline_stream, RATES, rows, cols, fixed_codebooks)
             baseline_scale_bytes = int.from_bytes(baseline_stream[:4], "little")
@@ -269,7 +292,7 @@ def main() -> None:
             for objective in objectives_to_run:
                 if objective == "input_diag":
                     col_weights = normalized_mean_square(role["original"], axis=0)
-                elif objective == "downstream" and role_name in ("gate", "up"):
+                elif objective in ("downstream", "downstream_gate_up") and role_name in ("gate", "up"):
                     row_weights = normalized_mean_square(originals["down"], axis=0)
                 else:
                     row_weights = None
@@ -286,11 +309,16 @@ def main() -> None:
                 "variants": {},
             }
             for objective, (row_weights, col_weights) in objective_weights.items():
-                cache = build_weighted_cache(role["suh"], role["svh"], rows, cols, row_weights, col_weights)
-                chosen = select_states(role["original"], full_selected, short_selected,
-                                       full_selected_tiles, short_selected_tiles, selection,
-                                       role["suh"], role["svh"], cache, row_weights, col_weights,
-                                       baseline["states"], baseline["tiles"])
+                if objective == "downstream_gate_up" and role_name == "down":
+                    chosen = {"states": baseline["states"], "tiles": baseline["tiles"],
+                              "public": baseline["public"], "direction": "baseline",
+                              "accepted_full_to_short": 0, "accepted_short_to_full": 0}
+                else:
+                    cache = build_weighted_cache(role["suh"], role["svh"], rows, cols, row_weights, col_weights)
+                    chosen = select_states(role["original"], full_selected, short_selected,
+                                           full_selected_tiles, short_selected_tiles, selection,
+                                           role["suh"], role["svh"], cache, row_weights, col_weights,
+                                           baseline["states"], baseline["tiles"])
                 stream = serialize_with_scale_payload(chosen["states"], selection, flags, RATES,
                                                        baseline_scale_payload)
                 if len(stream) != len(baseline_stream):
@@ -301,17 +329,27 @@ def main() -> None:
                 np.testing.assert_array_equal(decoded["suh"], baseline["suh"])
                 np.testing.assert_array_equal(decoded["svh"], baseline["svh"])
                 variants[role_name][objective] = decoded["public"]
-                baseline_row["variants"][objective] = {
-                    "weight_metrics": weight_metrics(role["original"], decoded["public"]),
+                candidate_weight_metrics = weight_metrics(role["original"], decoded["public"])
+                variant_record = {
+                    "weight_metrics": candidate_weight_metrics,
                     "bytes": len(stream),
                     "byte_identical": len(stream) == len(baseline_stream),
                     "decode_verified": True,
                     "scale_recovery_exact": True,
                     "stream_sha256": hashlib.sha256(stream).hexdigest(),
                     "direction": chosen["direction"],
+                    "accepted": chosen["direction"] != "baseline",
+                    "original_weight_mse_non_worse":
+                        candidate_weight_metrics["relative_mse"] <= baseline_row["baseline_weight_metrics"]["relative_mse"],
                     "accepted_full_to_short": chosen["accepted_full_to_short"],
                     "accepted_short_to_full": chosen["accepted_short_to_full"],
                 }
+                if args.save_streams and args.role is None:
+                    stream_path = args.output.parent / f"{args.output.stem}-{index}-{role_name}-{objective}-fixed.bin"
+                    stream_path.parent.mkdir(parents=True, exist_ok=True)
+                    stream_path.write_bytes(stream)
+                    variant_record["stream_name"] = stream_path.name
+                baseline_row["variants"][objective] = variant_record
             role_rows.append(baseline_row)
         if args.role is not None:
             stream_path = (args.stream if args.stream is not None else
@@ -329,7 +367,7 @@ def main() -> None:
         full_outputs = {}
         for role_name in ("gate", "up", "down"):
             direct[role_name] = {}
-            for candidate in ("original", "baseline", "identity", "input_diag", "downstream"):
+            for candidate in ("original", "baseline", *objectives_to_run):
                 weights = originals[role_name] if candidate == "original" else (
                     baselines[role_name] if candidate == "baseline" else variants[role_name][candidate])
                 if role_name in ("gate", "up"):
@@ -339,7 +377,7 @@ def main() -> None:
                     restored = hidden_original @ weights.T
                     reference = expert_original
                 direct[role_name][candidate] = output_metrics(reference, restored)
-        for candidate in ("original", "baseline", "identity", "input_diag", "downstream"):
+        for candidate in ("original", "baseline", *objectives_to_run):
             gate = originals["gate"] if candidate == "original" else (
                 baselines["gate"] if candidate == "baseline" else variants["gate"][candidate])
             up = originals["up"] if candidate == "original" else (

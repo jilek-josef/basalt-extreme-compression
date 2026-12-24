@@ -1,0 +1,467 @@
+{
+  "method": "Data-free fixed-rate full-to-short path ablation with exact blockwise weighted errors",
+  "indices": [
+    12051,
+    8298
+  ],
+  "rates": [
+    24,
+    26,
+    28,
+    30,
+    32
+  ],
+  "floor_rule": "max(mean_square / mean(mean_square), 0.1)",
+  "objectives": {
+    "identity": "Original-weight MSE; identity input covariance",
+    "input_diag": "Normalized original-column mean-square diagonal input covariance",
+    "downstream": "Gate/up output-channel importance from down input-column mean-square; down uses identity",
+    "downstream_gate_up": "The same gate/up output-channel importance, preserving the down stream exactly"
+  },
+  "evaluation_inputs": "np.random.default_rng(90211 + index).standard_normal((512,2304), dtype=np.float32)",
+  "activation_calibration": false,
+  "text_calibration": false,
+  "router_calibration": false,
+  "hessian_fisher_calibration": false,
+  "end_to_end_calibration": false,
+  "custom_tables_used": false,
+  "selection_guard": {
+    "proxy_objective_must_improve": true,
+    "original_weight_mse_must_not_worsen": true,
+    "serialized_bytes_must_not_increase": true
+  },
+  "results": [
+    {
+      "index": 12051,
+      "roles": [
+        {
+          "index": 12051,
+          "role": "gate",
+          "baseline_bytes": 2595324,
+          "baseline_stream_sha256": "623e80b8a0b6eaaa667b60d73d5e29b0686cd6fb97ca7d0255c73972abd1c177",
+          "baseline_weight_metrics": {
+            "relative_mse": 0.09527035637842968,
+            "cosine": 0.9511738258937874
+          },
+          "cuda_parity": [
+            {
+              "rate_n": 24,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 26,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 28,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 30,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 32,
+              "full_short_cuda_parity": true
+            }
+          ],
+          "variants": {
+            "downstream": {
+              "weight_metrics": {
+                "relative_mse": 0.09525904967912384,
+                "cosine": 0.9511798308436434
+              },
+              "bytes": 2595324,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908",
+              "direction": "full_to_short",
+              "accepted": true,
+              "original_weight_mse_non_worse": true,
+              "accepted_full_to_short": 7393,
+              "accepted_short_to_full": 0,
+              "stream_name": "datafree-downstream-guarded-v2-12051-gate-downstream-fixed.bin"
+            }
+          }
+        },
+        {
+          "index": 12051,
+          "role": "up",
+          "baseline_bytes": 2595326,
+          "baseline_stream_sha256": "120cca9b78195a855b1417ef78f6c54dbcd29a7e930733b3440b7c0dee06c159",
+          "baseline_weight_metrics": {
+            "relative_mse": 0.09533738637036418,
+            "cosine": 0.951138352029646
+          },
+          "cuda_parity": [
+            {
+              "rate_n": 24,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 26,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 28,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 30,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 32,
+              "full_short_cuda_parity": true
+            }
+          ],
+          "variants": {
+            "downstream": {
+              "weight_metrics": {
+                "relative_mse": 0.09533623320527417,
+                "cosine": 0.9511390019150294
+              },
+              "bytes": 2595326,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "613b3bc39e12179557bdf30330c88f0bbfeadef136c799874fea139294e1bb8e",
+              "direction": "full_to_short",
+              "accepted": true,
+              "original_weight_mse_non_worse": true,
+              "accepted_full_to_short": 6838,
+              "accepted_short_to_full": 0,
+              "stream_name": "datafree-downstream-guarded-v2-12051-up-downstream-fixed.bin"
+            }
+          }
+        },
+        {
+          "index": 12051,
+          "role": "down",
+          "baseline_bytes": 2595325,
+          "baseline_stream_sha256": "6fc4f4307db7b97f59509bb9c4ba4348817849c9cc7b8c1c316cb2cee7fb8f34",
+          "baseline_weight_metrics": {
+            "relative_mse": 0.09538774449423047,
+            "cosine": 0.9511120575463013
+          },
+          "cuda_parity": [
+            {
+              "rate_n": 24,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 26,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 28,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 30,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 32,
+              "full_short_cuda_parity": true
+            }
+          ],
+          "variants": {
+            "downstream": {
+              "weight_metrics": {
+                "relative_mse": 0.09538260734760441,
+                "cosine": 0.9511147774515986
+              },
+              "bytes": 2595325,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "fab00b143e18718a124727e9c3079c4015c786b82b27d43e0252b83a32c94fd3",
+              "direction": "full_to_short",
+              "accepted": true,
+              "original_weight_mse_non_worse": true,
+              "accepted_full_to_short": 6709,
+              "accepted_short_to_full": 0,
+              "stream_name": "datafree-downstream-guarded-v2-12051-down-downstream-fixed.bin"
+            }
+          }
+        }
+      ],
+      "direct_output_metrics": {
+        "gate": {
+          "original": {
+            "relative_mse": 0.0,
+            "cosine": 1.0
+          },
+          "baseline": {
+            "relative_mse": 0.0954434195343947,
+            "cosine": 0.9510826905581529
+          },
+          "downstream": {
+            "relative_mse": 0.09546860287835846,
+            "cosine": 0.9510695506957842
+          }
+        },
+        "up": {
+          "original": {
+            "relative_mse": 0.0,
+            "cosine": 1.0
+          },
+          "baseline": {
+            "relative_mse": 0.09542578996801988,
+            "cosine": 0.9510917024958524
+          },
+          "downstream": {
+            "relative_mse": 0.09541855589490139,
+            "cosine": 0.9510954638154104
+          }
+        },
+        "down": {
+          "original": {
+            "relative_mse": 0.0,
+            "cosine": 1.0
+          },
+          "baseline": {
+            "relative_mse": 0.09545162095704456,
+            "cosine": 0.9510779765741975
+          },
+          "downstream": {
+            "relative_mse": 0.09546973366436563,
+            "cosine": 0.9510683996076817
+          }
+        }
+      },
+      "full_expert_output_metrics": {
+        "original": {
+          "relative_mse": 0.0,
+          "cosine": 1.0
+        },
+        "baseline": {
+          "relative_mse": 0.2644237121018266,
+          "cosine": 0.8576610168578801
+        },
+        "downstream": {
+          "relative_mse": 0.26439399988721807,
+          "cosine": 0.8576788099533714
+        }
+      }
+    },
+    {
+      "index": 8298,
+      "roles": [
+        {
+          "index": 8298,
+          "role": "gate",
+          "baseline_bytes": 2595324,
+          "baseline_stream_sha256": "ce798e1375bb2694488e5af0d2dbf8f6e22c5806779352689ed5f3d8044d4e44",
+          "baseline_weight_metrics": {
+            "relative_mse": 0.09527857112373628,
+            "cosine": 0.9511686332162194
+          },
+          "cuda_parity": [
+            {
+              "rate_n": 24,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 26,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 28,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 30,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 32,
+              "full_short_cuda_parity": true
+            }
+          ],
+          "variants": {
+            "downstream": {
+              "weight_metrics": {
+                "relative_mse": 0.09526297260008677,
+                "cosine": 0.9511768237322611
+              },
+              "bytes": 2595324,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "5e10f9ff5517826fa73e987cab66ca06b6995035f266fd7e2a773abffe2eeede",
+              "direction": "full_to_short",
+              "accepted": true,
+              "original_weight_mse_non_worse": true,
+              "accepted_full_to_short": 7321,
+              "accepted_short_to_full": 0,
+              "stream_name": "datafree-downstream-guarded-v2-8298-gate-downstream-fixed.bin"
+            }
+          }
+        },
+        {
+          "index": 8298,
+          "role": "up",
+          "baseline_bytes": 2595326,
+          "baseline_stream_sha256": "94ec7412751d5146c0cdfec6eaa514d313f72e38ca30f41842edfe6a6950491c",
+          "baseline_weight_metrics": {
+            "relative_mse": 0.09533127649110419,
+            "cosine": 0.9511409909133621
+          },
+          "cuda_parity": [
+            {
+              "rate_n": 24,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 26,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 28,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 30,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 32,
+              "full_short_cuda_parity": true
+            }
+          ],
+          "variants": {
+            "downstream": {
+              "weight_metrics": {
+                "relative_mse": 0.09533090390343735,
+                "cosine": 0.951141123740433
+              },
+              "bytes": 2595326,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "d26e344b326d6a4ae2bc911541aa7d565cb76dc5b4f0685850c0324d6aac8003",
+              "direction": "full_to_short",
+              "accepted": true,
+              "original_weight_mse_non_worse": true,
+              "accepted_full_to_short": 6906,
+              "accepted_short_to_full": 0,
+              "stream_name": "datafree-downstream-guarded-v2-8298-up-downstream-fixed.bin"
+            }
+          }
+        },
+        {
+          "index": 8298,
+          "role": "down",
+          "baseline_bytes": 2595325,
+          "baseline_stream_sha256": "6c4edbaf0be3ce9c72fd3e544421d6c8de03bb47404f320edf616007edb885e6",
+          "baseline_weight_metrics": {
+            "relative_mse": 0.09545187881736508,
+            "cosine": 0.951084113018853
+          },
+          "cuda_parity": [
+            {
+              "rate_n": 24,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 26,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 28,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 30,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 32,
+              "full_short_cuda_parity": true
+            }
+          ],
+          "variants": {
+            "downstream": {
+              "weight_metrics": {
+                "relative_mse": 0.09544623618454938,
+                "cosine": 0.9510871004587368
+              },
+              "bytes": 2595325,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "0301fc981a7a32b7458ef13f2c0454445a74d7ecef778c54e3dc0a8defe726f8",
+              "direction": "full_to_short",
+              "accepted": true,
+              "original_weight_mse_non_worse": true,
+              "accepted_full_to_short": 6311,
+              "accepted_short_to_full": 0,
+              "stream_name": "datafree-downstream-guarded-v2-8298-down-downstream-fixed.bin"
+            }
+          }
+        }
+      ],
+      "direct_output_metrics": {
+        "gate": {
+          "original": {
+            "relative_mse": 0.0,
+            "cosine": 1.0
+          },
+          "baseline": {
+            "relative_mse": 0.09534480830935892,
+            "cosine": 0.9511339572809349
+          },
+          "downstream": {
+            "relative_mse": 0.09532383965974264,
+            "cosine": 0.9511449597903386
+          }
+        },
+        "up": {
+          "original": {
+            "relative_mse": 0.0,
+            "cosine": 1.0
+          },
+          "baseline": {
+            "relative_mse": 0.0953895576210786,
+            "cosine": 0.9511101314107189
+          },
+          "downstream": {
+            "relative_mse": 0.09536863493505511,
+            "cosine": 0.951121141345195
+          }
+        },
+        "down": {
+          "original": {
+            "relative_mse": 0.0,
+            "cosine": 1.0
+          },
+          "baseline": {
+            "relative_mse": 0.09292187867577324,
+            "cosine": 0.9524247220613049
+          },
+          "downstream": {
+            "relative_mse": 0.0929354876489103,
+            "cosine": 0.9524174458222573
+          }
+        }
+      },
+      "full_expert_output_metrics": {
+        "original": {
+          "relative_mse": 0.0,
+          "cosine": 1.0
+        },
+        "baseline": {
+          "relative_mse": 0.257336000066719,
+          "cosine": 0.861900711663707
+        },
+        "downstream": {
+          "relative_mse": 0.25720660300944076,
+          "cosine": 0.861977988753193
+        }
+      }
+    }
+  ]
+}

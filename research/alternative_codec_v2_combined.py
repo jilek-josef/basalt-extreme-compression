@@ -73,7 +73,8 @@ def region_metrics(selected: dict, public: np.ndarray) -> dict:
 
 
 def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool, block_count: int,
-             index: int, cache_dir: Path | None = None, stream_path: Path | None = None) -> dict:
+             index: int, cache_dir: Path | None = None, stream_path: Path | None = None,
+             state_refiner=None) -> dict:
     if block_count == 0:
         ids = np.arange(len(role["tiles"]), dtype=np.int64)
         selected = {"tiles": role["tiles"], "ids": ids,
@@ -231,8 +232,25 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
         states, tiles, public, metrics = new_states, new_tiles, new_public, new_metrics
         selection, paths = new_selection, selected_paths
     custom_flags = (paths == 2).astype(np.int64)
+    refinement_report = None
+    unrefined_stream = None
+    if state_refiner is not None:
+        if block_count != 0 or allow_custom:
+            raise ValueError("state refinement requires a complete fixed-table matrix")
+        unrefined_stream = serialize_custom_stream(states, selection, custom_flags, RATES, role["suh"], role["svh"])
+        unrefined_metrics = metrics
+        refined = state_refiner(role=role, selection=selection, states=states, tiles=tiles,
+                                full_states=state_options[:, 0], short_states=state_options[:, 1],
+                                full_tiles=tile_options[:, 0], short_tiles=tile_options[:, 1])
+        states, tiles, public = refined["states"], refined["tiles"], refined["public"]
+        metrics = region_metrics(selected, public)
+        if metrics["sse"] > unrefined_metrics["sse"] + 1e-12:
+            raise AssertionError("state refinement regressed original-weight MSE")
+        refinement_report = {key: value for key, value in refined.items() if key not in ("states", "tiles", "public")}
     flag_data = encode_rate_map(custom_flags, 2)
     stream = serialize_custom_stream(states, selection, custom_flags, RATES, role["suh"], role["svh"])
+    if unrefined_stream is not None and len(stream) != len(unrefined_stream):
+        raise AssertionError("state refinement changed the stream byte count")
     decoded = decode_custom_stream(stream, RATES, rows, cols, codebooks, ids, role["tiles"])
     np.testing.assert_array_equal(decoded["states"], states)
     np.testing.assert_array_equal(decoded["tiles"], tiles)
@@ -246,7 +264,7 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
         serialized_stream_sha256 = hashlib.sha256(stream).hexdigest()
     candidate_bytes = len(stream) + shared_bytes_per_matrix
     candidate_metrics = region_metrics(selected, decoded["public"])
-    return {"baseline_metrics": baseline_metrics, "baseline_bytes": baseline_bytes,
+    result = {"baseline_metrics": baseline_metrics, "baseline_bytes": baseline_bytes,
             "baseline_roundtrip": True, "baseline_history": baseline_history,
             "candidate_metrics": candidate_metrics, "candidate_stream_bytes": len(stream),
             "serialized_stream_path": serialized_stream_path, "serialized_stream_sha256": serialized_stream_sha256,
@@ -258,6 +276,9 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
             "within_baseline_bytes": candidate_bytes <= baseline_bytes,
             "fully_accounted_bounded_win": candidate_bytes <= baseline_bytes and
             candidate_metrics["sse"] < baseline_metrics["sse"]}
+    if refinement_report is not None:
+        result["state_refinement"] = refinement_report
+    return result
 
 
 def main() -> None:

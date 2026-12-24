@@ -1,12 +1,12 @@
 # Basalt extreme compression research
 
-Mechanical, weight-only compression experiments for DeepSeek-V4.1-Flash-1214. The current candidate is a deterministic **fixed-table PAIR1** codec with full/short trellis searches, variable per-tile rates, and losslessly compressed FP16 scales.
+Mechanical, weight-only compression experiments for DeepSeek-V4.1-Flash-1214. The current candidate is a deterministic **downstream-refined fixed-table PAIR1** codec with full/short trellis searches, variable per-tile rates, and losslessly compressed FP16 scales.
 
 **Status: research code and partial measurements, not a finished model pack.** Four complete experts have been decoded and measured. The current codec has no full-model KLD, top-token agreement, perplexity, memory, or inference-speed result yet.
 
 ## Results at a glance
 
-**Current research leader:** deterministic fixed-table PAIR1 with full/short searches, variable tile rates, and losslessly compressed scales. Across four complete experts it averages **0.095353 relative MSE**, **0.951131 cosine**, and **1.760067 effective bpw**, including maps, scales, framing, and padding.
+**Current research candidate:** deterministic fixed-table PAIR1 with full/short searches, variable tile rates, guarded downstream state selection, and losslessly compressed scales. Across four complete experts it averages **0.095346 relative MSE**, **0.951135 cosine**, and **1.760067 effective bpw**, including maps, scales, framing, and padding.
 
 Relative MSE is `mean((W - W_hat)^2) / mean(W^2)` against the original weights; lower is better. Cosine is the original/reconstructed weight-vector cosine similarity; higher is better. These are weight metrics, distinct from token-level KLD below.
 
@@ -14,13 +14,14 @@ Relative MSE is `mean((W - W_hat)^2) / mean(W^2)` against the original weights; 
 
 | Version | Weights evaluated | Expert bpw ↓ | Relative MSE ↓ | Cosine ↑ | Full-pack GiB |
 |---|---|---:|---:|---:|---:|
-| **Latest: variable full/short PAIR1 + compressed scales** | 4 experts, 12 matrices | **1.7600669** | **0.095353035** | **0.951130826** | Not encoded |
+| **Latest: downstream-refined PAIR1 + compressed scales** | 4 experts, 12 matrices | **1.7600669** | **0.095345901** | **0.951134675** | Not encoded |
+| Previous: variable full/short PAIR1 + compressed scales | Same 4 experts | 1.7600669 | 0.095353035 | 0.951130826 | — |
 | Previous: variable full/short PAIR1 + raw scales | Same 4 experts | 1.7600684 | 0.095747242 | 0.950923691 | — |
 | Compact PAIR1 pack | All routed experts | 1.7600694 | 0.096950472 | 0.950292604 | 318.11 |
 | Primary PAIR1 pack | All routed experts | 2.3850694 | 0.041637867 | 0.978960601 | 357.66 |
 | FP4ECR fallback pack | All routed experts | 2.4336750 | 0.043132973 | 0.978195411 | 360.74 |
 
-The first two rows are unweighted four-expert means; the full-pack rows measure all routed experts. Pack sizes include other model components and are not directly comparable with STQ packs using a different Engram representation. FP4ECR has only a 256-row quality smoke result, so it is omitted from the 25,600-row comparison below.
+The first three rows are unweighted four-expert means; the full-pack rows measure all routed experts. Pack sizes include other model components and are not directly comparable with STQ packs using a different Engram representation. FP4ECR has only a 256-row quality smoke result, so it is omitted from the 25,600-row comparison below.
 
 ### Latest codec: four complete experts
 
@@ -28,11 +29,13 @@ The same fixed rule applies to every expert. Every stream was independently deco
 
 | Expert | Relative MSE ↓ | Cosine ↑ | Bytes, all 3 roles | Effective bpw |
 |---|---:|---:|---:|---:|
-| 12051 | 0.095331829 | 0.951141 | 7,785,975 | 1.7600674 |
-| 8298 | 0.095353909 | 0.951131 | 7,785,975 | 1.7600674 |
-| 1001 | 0.095326003 | 0.951146 | 7,785,970 | 1.7600663 |
-| 7003 | 0.095400397 | 0.951105 | 7,785,971 | 1.7600665 |
-| **Mean over four experts** | **0.095353035** | **0.951130826** | — | **1.7600669** |
+| 12051 | 0.095326632 | 0.951145 | 7,785,975 | 1.7600674 |
+| 8298 | 0.095346749 | 0.951135 | 7,785,975 | 1.7600674 |
+| 1001 | 0.095310270 | 0.951154 | 7,785,970 | 1.7600663 |
+| 7003 | 0.095399955 | 0.951105 | 7,785,971 | 1.7600665 |
+| **Mean over four experts** | **0.095345901** | **0.951134675** | — | **1.7600669** |
+
+The table shows downstream-refined whole-expert MSE and mean-role cosine. [The independent four-expert verification](results/datafree-downstream-four-experts.json) recovered exact scales and identical rate maps, representation maps, and byte counts in all twelve roles.
 
 Lossless scale compression reduced MSE by **0.41785%** and **0.40617%** on the original two experts, and **0.39971%** and **0.42312%** on fresh experts 1001 and 7003, at equal or lower accounted size. This is a four-expert weight result, not model-wide quality evidence.
 
@@ -68,9 +71,21 @@ Both compact packs had zero SSD spill in the 120 GiB test. Primary PAIR1 spilled
 
 **The latest candidate has no full-model KLD, top-token agreement, perplexity, memory, or inference-speed measurement yet.** The requested 192 GB and 128 GB system tiers remain unfinished.
 
-### Downstream weighting status
+### Downstream weighting result
 
-Down-projection-derived weighting remains an ablation. It improved bounded **synthetic full-output MSE** by **0.0112%** and **0.0503%** on two experts, with mixed direct-output effects across roles. The guarded implementation requires proxy improvement without worsening original-weight MSE or increasing bytes; its focused test passes, but the complete guarded experiment has not been rerun. It is not integrated into the leader, and no KLD benefit has been measured.
+Downstream weighting is now a measured four-expert candidate. Gate/up channel importance is derived from the down matrix's normalized column mean-square, with a 0.1 floor; down uses the original-weight objective. A guarded full/short state pass improves the proxy only when original-weight MSE does not worsen and the serialized byte count stays identical. The guard compares both baseline and candidate in unweighted original-weight space; **9 focused tests pass**.
+
+| Expert | Synthetic expert-output MSE change ↓ | Output cosine, baseline → candidate |
+|---|---:|---:|
+| 12051 | **−0.011237%** | 0.857661017 → 0.857678810 |
+| 8298 | **−0.050283%** | 0.861900712 → 0.861977989 |
+| 1001 | **−0.106874%** | 0.861061640 → 0.861222177 |
+| 7003 | **−0.025355%** | 0.859199303 → 0.859238211 |
+| **Mean** | **−0.048437%** | — |
+
+Every expert improves output MSE and cosine; every role has non-worsening original-weight MSE and identical bytes. On expert 7003, the guard correctly retains the original gate/up streams. A gate/up-only variant had a smaller average gain on the original two experts, 0.0275% versus 0.0308% for all-role downstream selection.
+
+This is a weight-derived linearized proxy. Generated inputs are used only for evaluation, not to choose states; no real activations or text are used. No model-wide KLD benefit has been measured yet.
 
 ## How the codec works
 
@@ -78,6 +93,7 @@ Down-projection-derived weighting remains an ablation. It improved bounded **syn
 - Split each normalized matrix into 16 × 16 tiles. Fixed two-weight PAIR1 trellises encode each tile with two paired decisions per weight.
 - Search both full and shortened encodings. Exact original-weight error guides per-tile rate selection from **24, 26, 28, 30, or 32 stored words per tile**, plus the full/short representation choice.
 - Allocate those choices under a hard byte cap using original-weight MSE. Every expert follows the same deterministic rule: no text, activations, router data, Hessian/Fisher information, or task-loss calibration.
+- Apply guarded downstream weighting to full/short state choices without changing rates, representation maps, scales, or bytes. Reject any selection that worsens original-weight MSE.
 - Entropy-code the rate and representation maps. Losslessly compress the exact FP16 scales with zlib and charge every byte.
 - Preserve native Engram and non-routed components. This work does not quantize Engram.
 

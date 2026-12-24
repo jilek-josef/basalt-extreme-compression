@@ -1,0 +1,226 @@
+{
+  "method": "Guarded downstream weighting on fixed full/short variable-rate PAIR1 with lossless FP16 scales",
+  "indices": [
+    12051,
+    8298,
+    1001,
+    7003
+  ],
+  "mean_relative_mse": 0.09534590149838766,
+  "mean_role_cosine": 0.9511346749737345,
+  "mean_synthetic_output_mse_change_percent": -0.048437287895791714,
+  "all_role_maps_scales_and_bytes_identical": true,
+  "all_role_original_weight_mse_non_worse": true,
+  "activation_calibration": false,
+  "text_calibration": false,
+  "router_calibration": false,
+  "hessian_fisher_calibration": false,
+  "synthetic_evaluation": true,
+  "full_model_quality_evaluated": false,
+  "experts": [
+    {
+      "index": 12051,
+      "relative_mse": 0.0953266318675488,
+      "mean_role_cosine": 0.9511445367367571,
+      "global_cosine": 0.9511441597113177,
+      "bytes": 7785975,
+      "synthetic_output_baseline": {
+        "relative_mse": 0.2644237121018266,
+        "cosine": 0.8576610168578801
+      },
+      "synthetic_output_candidate": {
+        "relative_mse": 0.26439399988721807,
+        "cosine": 0.8576788099533714
+      },
+      "synthetic_output_mse_change_percent": -0.011236592351093755,
+      "roles": [
+        {
+          "role": "gate",
+          "relative_mse": 0.09525904967912384,
+          "cosine": 0.9511798308436434,
+          "baseline_relative_mse": 0.09527035637842968,
+          "bytes": 2595324,
+          "stream_sha256": "564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908",
+          "direction": "full_to_short",
+          "maps_and_scales_identical": true,
+          "independent_decode_verified": true
+        },
+        {
+          "role": "up",
+          "relative_mse": 0.09533623320527417,
+          "cosine": 0.9511390019150294,
+          "baseline_relative_mse": 0.09533738637036418,
+          "bytes": 2595326,
+          "stream_sha256": "613b3bc39e12179557bdf30330c88f0bbfeadef136c799874fea139294e1bb8e",
+          "direction": "full_to_short",
+          "maps_and_scales_identical": true,
+          "independent_decode_verified": true
+        },
+        {
+          "role": "down",
+          "relative_mse": 0.09538260734760441,
+          "cosine": 0.9511147774515986,
+          "baseline_relative_mse": 0.09538774449423047,
+          "bytes": 2595325,
+          "stream_sha256": "fab00b143e18718a124727e9c3079c4015c786b82b27d43e0252b83a32c94fd3",
+          "direction": "full_to_short",
+          "maps_and_scales_identical": true,
+          "independent_decode_verified": true
+        }
+      ]
+    },
+    {
+      "index": 8298,
+      "relative_mse": 0.0953467493842421,
+      "mean_role_cosine": 0.9511350159771436,
+      "global_cosine": 0.9511339844096308,
+      "bytes": 7785975,
+      "synthetic_output_baseline": {
+        "relative_mse": 0.257336000066719,
+        "cosine": 0.861900711663707
+      },
+      "synthetic_output_candidate": {
+        "relative_mse": 0.25720660300944076,
+        "cosine": 0.861977988753193
+      },
+      "synthetic_output_mse_change_percent": -0.05028330946492687,
+      "roles": [
+        {
+          "role": "gate",
+          "relative_mse": 0.09526297260008677,
+          "cosine": 0.9511768237322611,
+          "baseline_relative_mse": 0.09527857112373628,
+          "bytes": 2595324,
+          "stream_sha256": "5e10f9ff5517826fa73e987cab66ca06b6995035f266fd7e2a773abffe2eeede",
+          "direction": "full_to_short",
+          "maps_and_scales_identical": true,
+          "independent_decode_verified": true
+        },
+        {
+          "role": "up",
+          "relative_mse": 0.09533090390343735,
+          "cosine": 0.951141123740433,
+          "baseline_relative_mse": 0.09533127649110419,
+          "bytes": 2595326,
+          "stream_sha256": "d26e344b326d6a4ae2bc911541aa7d565cb76dc5b4f0685850c0324d6aac8003",
+          "direction": "full_to_short",
+          "maps_and_scales_identical": true,
+          "independent_decode_verified": true
+        },
+        {
+          "role": "down",
+          "relative_mse": 0.09544623618454938,
+          "cosine": 0.9510871004587368,
+          "baseline_relative_mse": 0.09545187881736508,
+          "bytes": 2595325,
+          "stream_sha256": "0301fc981a7a32b7458ef13f2c0454445a74d7ecef778c54e3dc0a8defe726f8",
+          "direction": "full_to_short",
+          "maps_and_scales_identical": true,
+          "independent_decode_verified": true
+        }
+      ]
+    },
+    {
+      "index": 1001,
+      "relative_mse": 0.09531026981721527,
+      "mean_role_cosine": 0.9511537902915969,
+      "global_cosine": 0.9511522443005747,
+      "bytes": 7785970,
+      "synthetic_output_baseline": {
+        "relative_mse": 0.25875700480794267,
+        "cosine": 0.8610616398054367
+      },
+      "synthetic_output_candidate": {
+        "relative_mse": 0.2584804607261119,
+        "cosine": 0.86122217677388
+      },
+      "synthetic_output_mse_change_percent": -0.10687404657354627,
+      "roles": [
+        {
+          "role": "gate",
+          "relative_mse": 0.09521198948044257,
+          "cosine": 0.9512036932072593,
+          "baseline_relative_mse": 0.09524371923549496,
+          "bytes": 2595322,
+          "stream_sha256": "6dd270ee78cdc7293f9406ce6e1146c995fa1136f01c36769256f40607eafc8d",
+          "direction": "full_to_short",
+          "maps_and_scales_identical": true,
+          "independent_decode_verified": true
+        },
+        {
+          "role": "up",
+          "relative_mse": 0.09528066913044164,
+          "cosine": 0.9511683455380833,
+          "baseline_relative_mse": 0.09529083014881799,
+          "bytes": 2595324,
+          "stream_sha256": "f50a8b6e0e2c0ac41b13fdf91238e859a5b67aab50af9a6353ccfdbc75b0fd8f",
+          "direction": "full_to_short",
+          "maps_and_scales_identical": true,
+          "independent_decode_verified": true
+        },
+        {
+          "role": "down",
+          "relative_mse": 0.09544185263299235,
+          "cosine": 0.9510893321294482,
+          "baseline_relative_mse": 0.09544677721308291,
+          "bytes": 2595324,
+          "stream_sha256": "93f255e548d210e5a0b51f145208a890436987eb1ce0d0c5f4fe86deb919edd6",
+          "direction": "full_to_short",
+          "maps_and_scales_identical": true,
+          "independent_decode_verified": true
+        }
+      ]
+    },
+    {
+      "index": 7003,
+      "relative_mse": 0.0953999549245445,
+      "mean_role_cosine": 0.9511053568894404,
+      "global_cosine": 0.9511049625296341,
+      "bytes": 7785971,
+      "synthetic_output_baseline": {
+        "relative_mse": 0.26179330223861813,
+        "cosine": 0.8591993032076716
+      },
+      "synthetic_output_candidate": {
+        "relative_mse": 0.2617269240148883,
+        "cosine": 0.8592382108592033
+      },
+      "synthetic_output_mse_change_percent": -0.025355203193599962,
+      "roles": [
+        {
+          "role": "gate",
+          "relative_mse": 0.09540015024115293,
+          "cosine": 0.9511054805668522,
+          "baseline_relative_mse": 0.09540015024115293,
+          "bytes": 2595325,
+          "stream_sha256": "9819ac212219984e29118b6f3f34839f74c1382ac12640cc0a108d451283497c",
+          "direction": "baseline",
+          "maps_and_scales_identical": true,
+          "independent_decode_verified": true
+        },
+        {
+          "role": "up",
+          "relative_mse": 0.09538678350932826,
+          "cosine": 0.9511116664034556,
+          "baseline_relative_mse": 0.09538678350932826,
+          "bytes": 2595323,
+          "stream_sha256": "666bb8c1729d53ecf5d74e0bb8c678c387e3baa980ab96b664f508c42cb9f2c2",
+          "direction": "baseline",
+          "maps_and_scales_identical": true,
+          "independent_decode_verified": true
+        },
+        {
+          "role": "down",
+          "relative_mse": 0.0954131683539353,
+          "cosine": 0.9510989236980135,
+          "baseline_relative_mse": 0.0954145003802528,
+          "bytes": 2595323,
+          "stream_sha256": "6b948a83f96269aca4df2869d23e8b57d202bc999ed24b2a041a60867b033d01",
+          "direction": "full_to_short",
+          "maps_and_scales_identical": true,
+          "independent_decode_verified": true
+        }
+      ]
+    }
+  ]
+}

@@ -8,7 +8,7 @@ The accounted stream size includes trellis payloads, both entropy-coded maps, co
 
 The current evidence covers experts **12051, 8298, 1001, and 7003**. Each has gate, up, and down matrices of 5,120 × 2,304 values. An independent decoder reconstructed every saved stream and verified the exact scales and reported weight metrics. Four experts do not establish model-wide quality.
 
-## Current leader: fixed PAIR1 with compressed scales
+## Base codec: fixed PAIR1 with compressed scales
 
 1. Apply signed row/column normalization and Hadamard transforms. Preserve the resulting row and column scales as exact FP16 values.
 2. Divide normalized matrices into 16 × 16 tiles. A fixed two-weight trellis table determines the reconstruction.
@@ -62,7 +62,23 @@ The two requested tiers remain open: a 192 GB RAM + 32 GB VRAM system with a 20 
 
 The activation experiment uses generated Gaussian inputs, never measured activations or real text. It is explicitly a synthetic ablation, separate from the weight-only production candidate.
 
-The downstream proxy code now accepts a change only if its proxy objective improves while original-weight MSE does not worsen and bytes do not increase. Its focused test passes, but the complete proxy experiment predates this guard and has not been rerun.
+### Downstream refinement update
+
+The complete guarded experiment has now been rerun on all four experts. For each gate/up output channel, the proxy uses the corresponding down-projection input-column mean-square, normalized to unit mean with a 0.1 floor. Down uses the original-weight objective. This is a linearized weight-derived proxy, not a measured-activation Hessian.
+
+| Expert | Synthetic output MSE change | Weight MSE, fixed PAIR1 → downstream |
+|---|---:|---:|
+| 12051 | −0.011237% | 0.095331829 → 0.095326632 |
+| 8298 | −0.050283% | 0.095353909 → 0.095346749 |
+| 1001 | −0.106874% | 0.095326003 → 0.095310270 |
+| 7003 | −0.025355% | 0.095400397 → 0.095399955 |
+| **Mean** | **−0.048437%** | **0.095353035 → 0.095345901** |
+
+Mean-role cosine improves from 0.951130826 to **0.951134675**. All twelve independently decoded streams have identical rate maps, representation maps, exact scales, and byte counts relative to their fixed PAIR1 baselines. Original-weight MSE is non-worsening in every role; expert 7003 gate/up correctly retain their baseline streams. Output cosine improves on every expert. The mean output MSE reduction is 0.048437% over generated evaluation inputs; no model-wide KLD result exists yet.
+
+The rerun exposed a guard bug: weighted baseline error had been compared with unweighted candidate error. The guard now compares unweighted original-weight MSE for both, with a dedicated regression test. Nine focused tests pass, and the corrected original-pair rerun reproduces all six downstream stream hashes exactly. A gate/up-only variant improved the original pair by 0.0275% on average, versus 0.0308% for the selected all-role variant.
+
+State selection uses weights only; generated inputs evaluate the resulting streams and do not tune the selection. Evidence: [four-expert independent verification](../results/datafree-downstream-four-experts.json), [corrected original-pair run](../results/datafree-downstream-guarded-v2.json), [expert 1001](../results/datafree-downstream-heldout-1001.json), and [expert 7003](../results/datafree-downstream-heldout-7003.json).
 
 Academic starting points for future work include HIGGS, QTIP, TurboQuant, ECASQ, entropy-constrained vector quantization, and universal neural-network compression. The experiments here borrow their mathematical ideas without importing activation-aware outer optimization. This comparison is empirical on selected matrices, not a proof of rate-distortion optimality.
 
@@ -100,7 +116,8 @@ The earlier working-source suite reported **177 passed, 1 skipped, and 175 subte
 ## Next decision points
 
 1. Pin the numerical backend and record the resulting stream hashes for full-model reproduction.
-2. Reach a practical full-model encoding time while preserving exact output guarantees.
-3. Encode and validate the selected rule model-wide.
-4. Run paired native-engine KLD/top-1/PPL measurements, record RAM/VRAM and SSD spill, then benchmark end-to-end decode and prefill against matched STQ.
-5. Choose the two memory tiers from measured residency and quality; evaluate any further codec improvement by total accounted bytes and original-weight MSE first.
+2. Integrate the guarded downstream refinement into the persistent encoder and measure its incremental encoding cost.
+3. Reach a practical full-model encoding time while preserving exact output guarantees.
+4. Encode and validate the selected rule model-wide.
+5. Run paired native-engine KLD/top-1/PPL measurements, record RAM/VRAM and SSD spill, then benchmark end-to-end decode and prefill against matched STQ.
+6. Choose the two memory tiers from measured residency and quality; evaluate any further codec improvement by total accounted bytes and original-weight MSE first.
