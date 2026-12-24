@@ -24,6 +24,7 @@ from model_file import ENTRY, HEADER, HEADER_BYTES, ModelFile
 
 from ae_weight_screen import cache_directory, load_expert
 from fp4_entropy import EXPERTS, LAYERS, ROLES, model_header
+from pair1_cosine_gpu import select_normalized_cuda
 from pair1_cosine_objective import select_normalized_tiles
 from sparse_residual_v2_fullpin_cuda import encode as full_cuda_encode
 from sparse_residual_v2_native import pack_states
@@ -50,13 +51,15 @@ _PREFETCH = None
 _OVERLAP = False
 _STRIDE = 1
 _LIMIT = EXPERT_COUNT
+_GPU_SCORE = False
 
 
 def init_worker(base: str, base_offset: int, cache: str, baseline: str, baseline_offset: int,
-                cosine_weight: float, overlap: bool = False, stride: int = 1, limit: int = EXPERT_COUNT) -> None:
+                cosine_weight: float, overlap: bool = False, stride: int = 1, limit: int = EXPERT_COUNT,
+                gpu_score: bool = False) -> None:
     global _BASE, _BASE_OFFSET, _CACHE, _BASELINE, _BASELINE_OFFSET, _COSINE_WEIGHT, _SHORT_ENCODER
     global _PAIR_TABLE, _PERMUTATION, _FULL_EXECUTOR, _SHORT_EXECUTOR, _PREFETCH_EXECUTOR, _PREFETCH, _OVERLAP
-    global _STRIDE, _LIMIT
+    global _STRIDE, _LIMIT, _GPU_SCORE
     _BASE = Path(base)
     _BASE_OFFSET = base_offset
     _CACHE = Path(cache)
@@ -76,6 +79,7 @@ def init_worker(base: str, base_offset: int, cache: str, baseline: str, baseline
     _OVERLAP = overlap
     _STRIDE = stride
     _LIMIT = limit
+    _GPU_SCORE = gpu_score
 
 
 def decode_cached(states: np.ndarray) -> np.ndarray:
@@ -151,11 +155,16 @@ def encode_index(index: int) -> tuple[int, bytes, dict]:
         expected_scales = role["suh"].astype("<f2").tobytes() + role["svh"].astype("<f2").tobytes()
         if baseline_blob[scale_start:scale_start + len(expected_scales)] != expected_scales:
             raise ValueError(f"baseline scale mismatch for expert {index}, role {role['role']}")
-        decode_started = time.monotonic()
-        full_tiles = decode_cached(full)
-        short_tiles = decode_cached(short)
-        decode_seconds = time.monotonic() - decode_started
-        selected = select_normalized_tiles(role, full, short, full_tiles, short_tiles, _COSINE_WEIGHT)
+        if _GPU_SCORE:
+            decode_seconds = 0.0
+            selected = select_normalized_cuda(role, full, short, _COSINE_WEIGHT,
+                                              table=_PAIR_TABLE, permutation=_PERMUTATION)
+        else:
+            decode_started = time.monotonic()
+            full_tiles = decode_cached(full)
+            short_tiles = decode_cached(short)
+            decode_seconds = time.monotonic() - decode_started
+            selected = select_normalized_tiles(role, full, short, full_tiles, short_tiles, _COSINE_WEIGHT)
         pack_started = time.monotonic()
         packed = pack_states(selected["states"], RATE_N, 2)
         payloads.append(pair_major_tiles(packed, rows, cols).tobytes())
@@ -209,10 +218,10 @@ def encode_index(index: int) -> tuple[int, bytes, dict]:
 
 
 def worker_main(connection, base: str, base_offset: int, cache: str, baseline: str, baseline_offset: int,
-                cosine_weight: float, stride: int, limit: int) -> None:
+                cosine_weight: float, stride: int, limit: int, gpu_score: bool = False) -> None:
     try:
         init_worker(base, base_offset, cache, baseline, baseline_offset, cosine_weight,
-                    overlap=True, stride=stride, limit=limit)
+                    overlap=True, stride=stride, limit=limit, gpu_score=gpu_score)
         connection.send({"type": "ready"})
         while True:
             index = connection.recv()
@@ -230,7 +239,8 @@ def worker_main(connection, base: str, base_offset: int, cache: str, baseline: s
 
 
 def overlapped_results(context, base: Path, base_offset: int, cache: Path, baseline: Path,
-                       baseline_offset: int, cosine_weight: float, workers: int, start: int, stop: int):
+                       baseline_offset: int, cosine_weight: float, workers: int, start: int, stop: int,
+                       gpu_score: bool = False):
     processes = []
     connections = []
     pending = {}
@@ -241,7 +251,7 @@ def overlapped_results(context, base: Path, base_offset: int, cache: Path, basel
             parent, child = context.Pipe(duplex=True)
             process = context.Process(target=worker_main,
                                       args=(child, str(base), base_offset, str(cache), str(baseline),
-                                            baseline_offset, cosine_weight, workers, stop))
+                                            baseline_offset, cosine_weight, workers, stop, gpu_score))
             process.start()
             child.close()
             processes.append(process)
@@ -288,6 +298,28 @@ def overlapped_results(context, base: Path, base_offset: int, cache: Path, basel
             process.join()
 
 
+def threaded_results(base: Path, base_offset: int, cache: Path, baseline: Path,
+                     baseline_offset: int, cosine_weight: float, workers: int, start: int, stop: int,
+                     gpu_score: bool = False):
+    init_worker(str(base), base_offset, str(cache), str(baseline), baseline_offset, cosine_weight,
+                overlap=False, gpu_score=gpu_score)
+    pack_states(np.zeros((1, 128), dtype=np.uint16), RATE_N, 2)
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        pending = {}
+        next_submit = start
+        next_result = start
+        for _ in range(min(2 * workers, stop - start)):
+            pending[next_submit] = executor.submit(encode_index, next_submit)
+            next_submit += 1
+        while pending:
+            index, blob, summary = pending.pop(next_result).result()
+            yield index, blob, summary
+            next_result += 1
+            if next_submit < stop:
+                pending[next_submit] = executor.submit(encode_index, next_submit)
+                next_submit += 1
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as f:
@@ -305,13 +337,15 @@ def write_checkpoint(path: Path, document: dict) -> None:
 
 def finalize(partial: Path, output: Path, mf: ModelFile, section_digest: bytes,
              baseline: Path, baseline_sha256: str, base: Path, cosine_weight: float,
-             experts: list[dict], overlap: bool = False) -> dict:
+             experts: list[dict], overlap: bool = False, cpu_threads: int = 0, gpu_score: bool = False) -> dict:
     metadata = json.loads(mf.read("meta"))
     stats = {
         "format": "Fixed-n28 PAIR1 full/short normalized-tile MSE/cosine selection",
         "objective": "Per-tile normalized relative MSE + cosine_weight * (1 - cosine)",
         "cosine_weight": cosine_weight,
         "overlap": overlap,
+        "cpu_threads": cpu_threads,
+        "gpu_score": gpu_score,
         "rate_n": RATE_N,
         "activation_calibration": False,
         "routing_calibration": False,
@@ -372,6 +406,10 @@ def build(args: argparse.Namespace) -> dict:
         raise ValueError("limit must be in 1..15360")
     if not 1 <= args.workers <= 8 or args.progress <= 0 or args.free_reserve_gib < 0:
         raise ValueError("invalid worker, progress, or reserve setting")
+    if args.cpu_threads < 0 or args.cpu_threads > 32:
+        raise ValueError("CPU threads must be in 0..32")
+    if args.cpu_threads and not args.overlap:
+        raise ValueError("--cpu-threads requires --overlap")
     if not np.isfinite(args.cosine_weight) or args.cosine_weight < 0:
         raise ValueError("cosine weight must be finite and nonnegative")
     if not partial.exists():
@@ -432,6 +470,8 @@ def build(args: argparse.Namespace) -> dict:
         "rate_n": RATE_N,
         "cosine_weight": args.cosine_weight,
         "overlap": args.overlap,
+        "cpu_threads": args.cpu_threads,
+        "gpu_score": args.gpu_score,
         "baseline_sha256": baseline_sha256,
         "base": base.name,
         "baseline": baseline.name,
@@ -445,14 +485,20 @@ def build(args: argparse.Namespace) -> dict:
     try:
         with partial.open("r+b", buffering=0) as output_file, ExitStack() as stack:
             if args.overlap:
-                results = overlapped_results(context, base, base_offset, cache, baseline, expert_offset,
-                                             args.cosine_weight, args.workers, next_index, args.limit)
+                if args.cpu_threads:
+                    results = threaded_results(base, base_offset, cache, baseline, expert_offset,
+                                               args.cosine_weight, args.cpu_threads, next_index, args.limit,
+                                               gpu_score=args.gpu_score)
+                else:
+                    results = overlapped_results(context, base, base_offset, cache, baseline, expert_offset,
+                                                 args.cosine_weight, args.workers, next_index, args.limit,
+                                                 gpu_score=args.gpu_score)
                 stack.callback(results.close)
             else:
                 pool = stack.enter_context(context.Pool(
                     args.workers, initializer=init_worker,
                     initargs=(str(base), base_offset, str(cache), str(baseline), expert_offset, args.cosine_weight,
-                              args.overlap)))
+                              args.overlap, 1, EXPERT_COUNT, args.gpu_score)))
                 pending = range(next_index, args.limit)
                 results = bounded_imap(pool, encode_index, pending, args.workers)
             for index, blob, summary in results:
@@ -482,7 +528,8 @@ def build(args: argparse.Namespace) -> dict:
             write_checkpoint(args.checkpoint, document)
             return document
         stats = finalize(partial, output, mf, digest.digest(), baseline, baseline_sha256,
-                         base, args.cosine_weight, experts, overlap=args.overlap)
+                         base, args.cosine_weight, experts, overlap=args.overlap,
+                         cpu_threads=args.cpu_threads, gpu_score=args.gpu_score)
         document.update({"status": "complete", "full_model": next_index == EXPERT_COUNT,
                          "next_index": next_index, "stats": stats,
                          "elapsed_seconds": previous_elapsed + time.monotonic() - started})
@@ -505,6 +552,8 @@ def main() -> None:
     parser.add_argument("--baseline-sha256")
     parser.add_argument("--cosine-weight", type=float, default=1.0)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--cpu-threads", type=int, default=0)
+    parser.add_argument("--gpu-score", action="store_true")
     parser.add_argument("--overlap", action="store_true")
     parser.add_argument("--progress", type=int, default=16)
     parser.add_argument("--limit", type=int, default=EXPERT_COUNT)

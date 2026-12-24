@@ -64,6 +64,17 @@ class Pair1CosinePackTest(unittest.TestCase):
                                                 Path("unused"), 0, 1.0, 3, 0, 10))
         self.assertEqual([row[0] for row in rows], list(range(10)))
         self.assertEqual([row[1] for row in rows], [bytes([index]) for index in range(10)])
+    def test_threaded_results_preserve_expert_order(self):
+        def encode(index):
+            return index, bytes([index]), {"index": index}
+
+        with patch.object(pack, "init_worker", lambda *args, **kwargs: None), \
+                patch.object(pack, "encode_index", encode), \
+                patch.object(pack, "pack_states", lambda *args: None):
+            rows = list(pack.threaded_results(Path("unused"), 0, Path("unused"), Path("unused"),
+                                              0, 1.0, 3, 0, 10))
+        self.assertEqual([row[0] for row in rows], list(range(10)))
+        self.assertEqual([row[1] for row in rows], [bytes([index]) for index in range(10)])
 
 
 if __name__ == "__main__":

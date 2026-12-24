@@ -1,0 +1,29 @@
+{
+  "index": 12051,
+  "role": "gate",
+  "states_exact": true,
+  "tiles_exact": true,
+  "public_exact": true,
+  "cpu_selection_seconds": 1.3584462179569528,
+  "cuda_selection_seconds": 0.14228427491616458,
+  "speedup": 9.547409358886384,
+  "cpu_normalized_objective": 0.14527031096443618,
+  "cuda_normalized_objective": 0.14527031096443618,
+  "normalized_objective_abs_difference": 0.0,
+  "cpu_relative_mse": 0.09618256789124031,
+  "cuda_relative_mse": 0.09618256789124031,
+  "cpu_cosine": 0.9506932553110119,
+  "cuda_cosine": 0.9506932553110119,
+  "implementation": "CUDA normalized MSE/cosine scoring with cached baseline metrics and native inverse transform",
+  "profile_seconds": {
+    "cuda_call": 0.013828965020366013,
+    "selected_public_native_inverse": 0.0633315360173583,
+    "baseline_metrics_cached": 7.260008715093136e-06,
+    "selected_metrics": 0.06500684493221343
+  },
+  "baseline_metric_source": "cached PAIR1 summary; no repeated baseline Hadamard reconstruction",
+  "cached_baseline_relative_mse": 0.09691163427186134,
+  "recomputed_baseline_relative_mse": 0.09691163422848223,
+  "cached_baseline_metric_abs_difference": 4.337911e-11,
+  "full_model_encoding_started": false
+}

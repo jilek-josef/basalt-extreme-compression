@@ -100,6 +100,8 @@ A separate full-model experiment uses the older fixed-**n=28 PAIR1** layout for 
 
 The complete run covers all **15,360 experts**, with independently checked baseline states/scales, native bit packing, resume checkpoints, and final section-hash verification. Full and shortened GPU searches overlap each other, and the next expert's normalization/search is prefetched while the current expert is scored and packed. A real-expert comparison preserved the exact stream hash and reduced encoding time from **9.65s to 7.29s** with overlap (**1.32×**). The first 16-expert pipeline batches took **5.09s/expert with four workers** and **3.62s/expert with two workers**, including startup; the full run uses two. See the [overlap evidence](results/pair1-cosine-overlap-pilot.json), [next-expert pipeline check](results/pair1-cosine-pipeline-pilot.json), and [worker-scaling record](results/pair1-cosine-worker-scaling.json).
 
+Normalized MSE/cosine selection also runs on CUDA, with exact selected states, reconstructed tiles, and normalized objective values on a real gate. Cached baseline metrics and the native inverse transform reduce selection and metric time from **1.358s to 0.142s** in the measured comparison. See the [GPU-scoring pilot](results/pair1-cosine-gpu-score-pilot.json).
+
 **Encoding is currently running; full-model KLD, top-1, PPL, memory, and speed are not yet measured.** The quality run is chained to start after a valid complete pack exists. See the [normalized-objective pilot](results/pair1-normalized-cosine-pilot.json), [five-expert pilot](results/pair1-cosine-five-expert-pilot.json), and [full-model encoder](research/pair1_cosine_pack.py).
 
 ## How the codec works
@@ -138,7 +140,7 @@ cmake --build --preset release --target vpair_rows_test stq_pair1_parity --paral
 ctest --test-dir build --output-on-failure --parallel 1 -R '^(vpair_rows_test|stq_pair1_parity)$'
 ```
 
-Run those commands in `basalt/`. The separate working-source research suite previously reported 177 passed, one skipped, and 175 subtests passed. The newer focused checks reported **10 downstream-proxy tests, 2 combined-codec tests, 4 cosine-objective tests, and 2 overlap-scheduler tests passed** on the working source. The complete research suite has **not** been revalidated on this public snapshot: optional helper libraries and private model/stream fixtures are needed for all of its tests.
+Run those commands in `basalt/`. The separate working-source research suite previously reported 177 passed, one skipped, and 175 subtests passed. The newer focused checks reported **10 downstream-proxy tests, 2 combined-codec tests, 4 cosine-objective tests, 3 scheduler tests, and 2 CUDA-scorer tests passed** on the working source. The complete research suite has **not** been revalidated on this public snapshot: optional helper libraries and private model/stream fixtures are needed for all of its tests.
 
 Core research helpers can be built with CMake:
 
