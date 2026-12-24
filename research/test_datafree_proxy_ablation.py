@@ -1,0 +1,136 @@
+from __future__ import annotations
+
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+from ae_weight_screen import inverse_regularize
+from alternative_codec_v2_combined_codec import decode_custom_stream, serialize_custom_stream
+from datafree_proxy_ablation import (RATES, build_weighted_cache, normalized_mean_square, output_metrics,
+                                     select_states, serialize_with_scale_payload, silu, weighted_direction,
+                                     weighted_score)
+from full_pin_fast import decode_states, encode
+from path_select_fast import select_direction
+from stq import pair_decode, tensor_core_perm, tile_codewords
+from stq_datafree import TileEncoder, all_tiles, regularize
+
+
+class DataFreeProxyTest(unittest.TestCase):
+    def test_normalized_mean_square_and_floor(self):
+        values = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 0.0]], dtype=np.float32)
+        weights = normalized_mean_square(values, axis=0)
+        np.testing.assert_allclose(weights, [3.0, 0.1, 0.1])
+        self.assertEqual(weights.shape, (3,))
+
+    def test_weighted_score_matches_dense_error(self):
+        rng = np.random.default_rng(12051)
+        original = rng.standard_normal((128, 128)).astype(np.float32)
+        suh = (rng.standard_normal(128) * 0.03).astype(np.float16)
+        svh = (rng.standard_normal(128) * 0.04).astype(np.float16)
+        row_weights = normalized_mean_square(rng.random((128, 16)), axis=1)
+        col_weights = normalized_mean_square(rng.random((128, 16)), axis=1)
+        cache = build_weighted_cache(suh, svh, 128, 128, row_weights, col_weights)
+        block = cache[0]
+        residual = rng.standard_normal((128, 128)).astype(np.float64)
+        delta = rng.standard_normal((16, 16)).astype(np.float64)
+        score = weighted_score(residual, block["left"][0], block["right"][0],
+                               block["a"][0], block["b"][0], delta, 0, 0, row_weights, col_weights)
+        public_delta = block["left"][0] @ delta @ block["right"][0]
+        changed = residual + public_delta
+        weighted_residual = residual * np.sqrt(row_weights)[:, None] * np.sqrt(col_weights)[None, :]
+        expected = float(np.sum((weighted_residual + public_delta) ** 2) - np.sum(weighted_residual ** 2))
+        self.assertAlmostEqual(score, expected, delta=1e-7)
+
+    def test_weighted_direction_uses_each_tiles_operator(self):
+        rng = np.random.default_rng(12051)
+        original = rng.standard_normal((128, 128)).astype(np.float32)
+        inner, suh, svh = regularize(original, "proxy-direction-test")
+        tiles = all_tiles(inner)
+        full_states = encode(tiles[:, tensor_core_perm()], 28, 64, 2)
+        packed, _ = TileEncoder(1, "cpu").encode(tiles, 28, reconstruct=False)
+        short_states = tile_codewords(packed, 28)
+        full_tiles = decode_states(full_states, 28)
+        short_tiles = decode_states(short_states, 28)
+        expected, _, info = select_direction({"original": original, "tiles": tiles, "suh": suh, "svh": svh},
+                                             full_states, short_states, 28)
+        cache = build_weighted_cache(suh, svh, 128, 128, None, None)
+        actual = weighted_direction(original, full_states, short_states, full_tiles, short_tiles,
+                                    np.full(64, 2, dtype=np.int64), suh, svh, cache, True, None, None)
+        self.assertEqual(actual["accepted"], info["accepted_tiles"])
+        np.testing.assert_array_equal(actual["states"], expected)
+
+    def test_identity_can_preserve_the_existing_baseline(self):
+        rng = np.random.default_rng(8298)
+        source = rng.standard_normal((128, 128)).astype(np.float32)
+        baseline_inner, suh, svh = regularize(source, "proxy-baseline-test")
+        baseline_tiles = all_tiles(baseline_inner)
+        original = inverse_regularize(baseline_inner, suh, svh)
+        baseline_states = encode(baseline_tiles[:, tensor_core_perm()], 28, 64, 2)
+        full_states = np.zeros((64, 128), dtype=np.uint16)
+        short_states = full_states.copy()
+        full_tiles = np.zeros((64, 256), dtype=np.float32)
+        cache = build_weighted_cache(suh, svh, 128, 128, None, None)
+        chosen = select_states(original, full_states, short_states, full_tiles, full_tiles,
+                               np.zeros(64, dtype=np.int64), suh, svh, cache, None, None,
+                               baseline_states, baseline_tiles)
+        self.assertEqual(chosen["direction"], "baseline")
+        self.assertEqual(chosen["weighted_sse"], 0.0)
+        np.testing.assert_array_equal(chosen["states"], baseline_states)
+
+    def test_original_mse_guard_can_override_proxy_gain(self):
+        original = np.zeros((128, 128), dtype=np.float32)
+        states = np.zeros((64, 128), dtype=np.uint16)
+        tiles = np.zeros((64, 256), dtype=np.float32)
+        suh = np.ones(128, dtype=np.float16)
+        svh = np.ones(128, dtype=np.float16)
+        cache = build_weighted_cache(suh, svh, 128, 128, None, None)
+        candidate = {"states": states, "tiles": tiles, "public": np.ones_like(original),
+                     "weighted_sse": -1.0, "accepted": 1}
+        with patch("datafree_proxy_ablation.weighted_direction", return_value=candidate):
+            chosen = select_states(original, states, states, tiles, tiles,
+                                   np.zeros(64, dtype=np.int64), suh, svh, cache, None, None,
+                                   states, tiles)
+        self.assertEqual(chosen["direction"], "baseline")
+        self.assertEqual(chosen["weighted_sse"], 0.0)
+
+    def test_stream_variants_have_identical_bytes_and_decode(self):
+        rng = np.random.default_rng(8298)
+        original = rng.standard_normal((128, 128)).astype(np.float32)
+        inner, suh, svh = regularize(original, "proxy-stream-test")
+        tiles = all_tiles(inner)
+        selection = np.arange(64) % len(RATES)
+        flags = np.zeros(64, dtype=np.int64)
+        states = np.empty((64, 128), dtype=np.uint16)
+        codebooks = np.stack([pair_decode(np.arange(65536, dtype=np.uint16), int(rate)).view("<f2")
+                              for rate in RATES])
+        for option, rate in enumerate(RATES):
+            indices = np.flatnonzero(selection == option)
+            states[indices] = encode(tiles[indices][:, tensor_core_perm()], int(rate), 64, 2)
+        first = serialize_custom_stream(states, selection, flags, RATES,
+                                        suh.astype(np.float16), svh.astype(np.float16))
+        changed = states.copy()
+        alternate_packed, _ = TileEncoder(1, "cuda").encode(tiles[:1], int(RATES[selection[0]]), reconstruct=False)
+        changed[0] = __import__('stq').tile_codewords(alternate_packed, int(RATES[selection[0]]))[0]
+        baseline_scale_bytes = int.from_bytes(first[:4], "little")
+        second = serialize_with_scale_payload(changed, selection, flags, RATES,
+                                              first[-baseline_scale_bytes:])
+        self.assertEqual(len(first), len(second))
+        decoded = decode_custom_stream(second, RATES, 128, 128, codebooks)
+        np.testing.assert_array_equal(decoded["states"], changed)
+        np.testing.assert_array_equal(decoded["selection"], selection)
+        np.testing.assert_array_equal(decoded["custom"], flags)
+        np.testing.assert_array_equal(decoded["suh"], suh.astype(np.float16))
+        np.testing.assert_array_equal(decoded["svh"], svh.astype(np.float16))
+
+    def test_output_metrics_and_silu(self):
+        x = np.array([-1.0, 0.0, 1.0], dtype=np.float32)
+        np.testing.assert_allclose(silu(x), x / (1 + np.exp(-x)))
+        reference = np.array([1.0, 2.0, 3.0])
+        metrics = output_metrics(reference, reference)
+        self.assertEqual(metrics["relative_mse"], 0.0)
+        self.assertAlmostEqual(metrics["cosine"], 1.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

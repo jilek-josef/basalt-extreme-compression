@@ -1,0 +1,104 @@
+{
+  "method": "Deterministic combined-codec source and NumPy/BLAS backend audit on complete real matrices",
+  "root_cause": "Different NumPy/BLAS backends produce different FP64 rounding and two different rate-allocation decisions. Current source reproduces e6db under system NumPy 2.5.5 and 14e505 under venv NumPy 2.5.3 with scipy-openblas. This is not caused solely by native scoring, initial-start reduction, unchanged_deltas reuse, or CUDA stream overlap.",
+  "reference": {
+    "path": "results/sparse-residual-v2-scale-1001-gate-fixed.bin",
+    "bytes": 2595322,
+    "sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06",
+    "relative_mse": 0.09524371923573345,
+    "cosine": 0.9511869437144198,
+    "status": "preserved as the current leader"
+  },
+  "candidate": {
+    "path": "results/native-exact-scoring-1001-gate.bin",
+    "bytes": 2595323,
+    "sha256": "14e50535891bb98147ffb2e1cc5a14fc6cce8d79dc6440a35ae788ab1843af09",
+    "relative_mse": 0.09524234150201356,
+    "cosine": 0.9511876685997503,
+    "fits_compact_cap": true,
+    "status": "preserved separately as the valid venv-backend candidate"
+  },
+  "quality_impact": {
+    "absolute_mse_change": -1.377733719887253e-06,
+    "relative_mse_reduction_percent": 0.0014465349851335459,
+    "cosine_change": 7.248853305386049e-07,
+    "byte_change": 1,
+    "changed_rate_selections": [
+      {
+        "tile": 23311,
+        "reference_rate": 28,
+        "candidate_rate": 30
+      },
+      {
+        "tile": 37603,
+        "reference_rate": 24,
+        "candidate_rate": 30
+      }
+    ],
+    "changed_packed_state_words": 364,
+    "representation_flags_identical": true,
+    "scales_identical": true
+  },
+  "controls": [
+    {
+      "variant": "current source, original exact scorer, system NumPy 2.5.5",
+      "stream": "results/source-audit-current-1001-gate.bin",
+      "sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06"
+    },
+    {
+      "variant": "current source, original exact scorer, venv NumPy 2.5.3 with scipy-openblas",
+      "stream": "results/source-audit-current-venv-1001-gate.bin",
+      "sha256": "14e50535891bb98147ffb2e1cc5a14fc6cce8d79dc6440a35ae788ab1843af09"
+    },
+    {
+      "variant": "full-start scoring under the venv",
+      "stream": "results/source-audit-full-start-venv-1001-gate.bin",
+      "sha256": "14e50535891bb98147ffb2e1cc5a14fc6cce8d79dc6440a35ae788ab1843af09",
+      "conclusion": "Initial-start reduction is not the cause"
+    },
+    {
+      "variant": "unchanged_deltas reuse disabled under the venv",
+      "stream": "results/source-audit-no-reuse-venv-1001-gate.bin",
+      "sha256": "14e50535891bb98147ffb2e1cc5a14fc6cce8d79dc6440a35ae788ab1843af09",
+      "conclusion": "unchanged_deltas reuse is not the cause"
+    },
+    {
+      "variant": "full-start scoring under system NumPy",
+      "stream": "results/source-audit-full-start-1001-gate.bin",
+      "sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06"
+    },
+    {
+      "variant": "real start-score comparison under system NumPy",
+      "stream": "results/source-audit-start-score-diff-1001-gate.bin",
+      "single_option_score_mismatches": 0,
+      "max_abs_score_difference": 0.0,
+      "sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06"
+    }
+  ],
+  "cuda_stream_overlap": {
+    "cause": false,
+    "evidence": "The overlapped system-Python pipeline retained all 24 reference hashes; current direct source also reproduces e6db."
+  },
+  "reference_staleness": "The reference is valid for the current algorithm under system NumPy. The candidate is valid for the same algorithm under the venv backend. This is an environment-specific allocation result, not a hidden codec change.",
+  "pipeline_evidence": {
+    "path": "results/sparse-residual-v2-persistent-pipeline.json",
+    "sha256": "b686f7b7b0b029ef941d3c5fe30b42bb5f4e4c529e88ace02ad7c13f8f994311",
+    "independent_byte_identical_stream_pairs": 24,
+    "best_seconds_per_role": 9.183758112165378,
+    "best_measured_eta_days": 4.898004326488202,
+    "status": "unchanged"
+  },
+  "focused_tests": {
+    "path": "research/test_source_semantics_audit.py",
+    "system_python": "3 passed",
+    "cross_environment_subset": "9 passed, 1 backend-specific skip, 130 subtests passed",
+    "coverage": [
+      "single-option start scores equal full-matrix scores",
+      "exact changed rate selections and packed-state word count",
+      "reference and candidate scales and representation flags",
+      "the existing 24-stream pipeline evidence remains intact"
+    ]
+  },
+  "remaining_encoding_bottleneck": "Exact FP64 block scoring and host orchestration remain the CPU bottleneck. Six slots are the tested safe GPU-memory configuration; the one-day target remains unreached.",
+  "full_model_encoding_started": false
+}

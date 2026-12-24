@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import resource
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+import alternative_codec_v2_combined as combined
+import alternative_codec_v2_combined_codec as combined_codec
+import sparse_residual_v2_path_codec as path_codec
+import sparse_residual_v2_variable_rate as variable
+from ae_weight_screen import cache_directory, load_expert
+from fp4_entropy import model_header
+from sparse_residual_v2_cached_scoring import build_operator_cache, parallel_all_exact_option_deltas
+from sparse_residual_v2_fullpin_cuda import encode as full_cuda_encode
+from sparse_residual_v2_native import inverse_regularize as native_inverse_regularize
+from sparse_residual_v2_native import (lagrangian_selection, native_scoring_compatible, pack_states,
+                                       parallel_score_blocks, repair_selection)
+from stq import pair_decode, tensor_core_perm
+from stq_datafree import TileEncoder
+from pair1_tables import fixed_codebooks
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class NativeRoleEncoder:
+    def __init__(self, workers: int = 24, scoring_workers: int = 8, transform_workers: int = 4) -> None:
+        self.workers = workers
+        self.scoring_workers = scoring_workers
+        self.transform_workers = transform_workers
+        self.native_scoring = native_scoring_compatible()
+        self.executor = ThreadPoolExecutor(max_workers=scoring_workers)
+        self.search_executor = ThreadPoolExecutor(max_workers=2)
+        self.codebooks = fixed_codebooks()
+        self.model = ROOT / "models" / "base" / "DeepSeek-V4.1-Flash-1214-01.basalt"
+        self.expert_offset = model_header(self.model)["sections"]["experts"]["offset"]
+        self.device_input = None
+        self.permutation = tensor_core_perm()
+        self.pair_tables = {int(rate): pair_decode(np.arange(65536, dtype=np.uint16), int(rate)).view("<f2").astype(np.float32)
+                            for rate in (24, 26, 28, 30, 32)}
+        self.short_encoder = TileEncoder(1, "cuda")
+        self.normalization_seconds = 0.0
+        self.cache_seconds = 0.0
+        self.scoring_seconds = 0.0
+        self.scoring_calls = 0
+        self.allocation_seconds = 0.0
+        self.native_lagrangian_seconds = 0.0
+        self.native_repair_seconds = 0.0
+        self.native_pack_seconds = 0.0
+        self.profile_seconds = {}
+        self.profile_calls = {}
+
+        def full_encode(tiles: np.ndarray, rate_n: int, pin_pass: int = 64, workers: int = 1) -> np.ndarray:
+            started = time.monotonic()
+            if self.device_input is None or self.device_input.shape != tiles.shape:
+                self.device_input = np.empty(tiles.shape, dtype=np.float32)
+            result = full_cuda_encode(tiles, rate_n, pin_pass, workers, self.device_input)
+            self.record_profile("full_cuda_search", started)
+            return result
+
+        def decode_cached(states: np.ndarray, rate_n: int) -> np.ndarray:
+            started = time.monotonic()
+            restored = np.empty((len(states), 256), dtype=np.float32)
+            restored[:, self.permutation] = self.pair_tables[rate_n][states].reshape(len(states), 256)
+            self.record_profile("decode_states", started)
+            return restored
+
+        class CudaShortEncoder:
+            def __init__(_self, workers: int, _backend: str = "cpu") -> None:
+                _self.encoder = self.short_encoder
+
+            def encode(_self, *args, **kwargs):
+                started = time.monotonic()
+                result = _self.encoder.encode(*args, **kwargs)
+                self.record_profile("short_cuda_search", started)
+                return result
+
+        combined.encode = full_encode
+        combined.search_executor = self.search_executor
+        combined.decode_states = decode_cached
+        combined.TileEncoder = CudaShortEncoder
+        combined.inverse_regularize = lambda inner, suh, svh: native_inverse_regularize(
+            inner, suh, svh, self.transform_workers)
+        combined_codec.inverse_regularize = combined.inverse_regularize
+        for name in ("inverse_regularize", "public_for_tiles", "region_metrics", "decode_custom_stream",
+                     "decode_baseline_sample", "serialize_custom_stream"):
+            setattr(combined, name, self.profiled(name, getattr(combined, name)))
+        combined_codec.pack_states = self.timed_pack
+        path_codec.pack_states = self.timed_pack
+        combined.all_exact_option_deltas = self.cached_deltas
+        combined.optimize_selection = self.timed_optimize
+        variable.lagrangian_selection = self.timed_lagrangian
+        variable.repair_selection = self.timed_repair
+
+    def record_profile(self, name: str, started: float) -> None:
+        self.profile_seconds[name] = self.profile_seconds.get(name, 0.0) + time.monotonic() - started
+        self.profile_calls[name] = self.profile_calls.get(name, 0) + 1
+
+    def profiled(self, name: str, function):
+        def call(*args, **kwargs):
+            started = time.monotonic()
+            result = function(*args, **kwargs)
+            self.record_profile(name, started)
+            return result
+        return call
+
+    def close(self) -> None:
+        self.executor.shutdown()
+        self.search_executor.shutdown()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self.close()
+
+    def cached_deltas(self, residual, suh, svh, baseline_tiles, alternatives):
+        started = time.monotonic()
+        if self.native_scoring:
+            result = parallel_score_blocks(self.cache, residual, baseline_tiles, alternatives, self.executor)
+        else:
+            result = parallel_all_exact_option_deltas(residual, suh, svh, baseline_tiles, alternatives, self.cache,
+                                                      self.scoring_workers, executor=self.executor)
+        self.scoring_seconds += time.monotonic() - started
+        self.scoring_calls += 1
+        return result
+
+    def timed_optimize(self, *args, **kwargs):
+        started = time.monotonic()
+        result = self.original_optimize(*args, **kwargs)
+        self.allocation_seconds += time.monotonic() - started
+        return result
+
+    def timed_lagrangian(self, *args, **kwargs):
+        started = time.monotonic()
+        kwargs.setdefault("workers", self.scoring_workers)
+        result = lagrangian_selection(*args, **kwargs)
+        self.native_lagrangian_seconds += time.monotonic() - started
+        return result
+
+    def timed_pack(self, *args, **kwargs):
+        started = time.monotonic()
+        result = pack_states(*args, **kwargs)
+        self.native_pack_seconds += time.monotonic() - started
+        return result
+
+    def timed_repair(self, *args, **kwargs):
+        started = time.monotonic()
+        result = repair_selection(*args, **kwargs)
+        self.native_repair_seconds += time.monotonic() - started
+        return result
+
+    @property
+    def original_optimize(self):
+        return variable.optimize_selection
+
+    def encode(self, index: int, role_name: str, reference: Path, output: Path, stream_path: Path) -> dict:
+        role_started = time.monotonic()
+        started = time.monotonic()
+        role = next(item for item in load_expert(self.model, self.expert_offset, cache_directory(28), index, 28, True)
+                    if item["role"] == role_name)
+        self.normalization_seconds = time.monotonic() - started
+        rows, cols = role["original"].shape
+        started = time.monotonic()
+        self.cache = build_operator_cache(role["suh"], role["svh"], rows, cols)
+        self.cache_seconds = time.monotonic() - started
+        self.scoring_seconds = 0.0
+        self.scoring_calls = 0
+        self.allocation_seconds = 0.0
+        self.native_lagrangian_seconds = 0.0
+        self.native_repair_seconds = 0.0
+        self.native_pack_seconds = 0.0
+        self.profile_seconds = {}
+        self.profile_calls = {}
+        before = resource.getrusage(resource.RUSAGE_SELF)
+        started = time.monotonic()
+        result = combined.evaluate(role, self.codebooks, self.workers, False, 0, index, None, stream_path)
+        after = resource.getrusage(resource.RUSAGE_SELF)
+        wall = time.monotonic() - started
+        stream = stream_path.read_bytes()
+        if stream != reference.read_bytes():
+            raise ValueError(f"cached full-CUDA stream mismatch for {index} {role_name}")
+        document = {
+            "index": index,
+            "role": role_name,
+            "wall_seconds": wall,
+            "total_role_seconds_including_validation": time.monotonic() - role_started,
+            "normalization_seconds": self.normalization_seconds,
+            "operator_cache_build_seconds": self.cache_seconds,
+            "cached_scoring_seconds": self.scoring_seconds,
+            "cached_scoring_calls": self.scoring_calls,
+            "scoring_workers": self.scoring_workers,
+            "transform_workers": self.transform_workers,
+            "persistent_scoring_executor": True,
+            "native_block_scoring": self.native_scoring,
+            "persistent_cuda_workspaces": True,
+            "cuda_tile_batch": 1024,
+            "native_packing": True,
+            "native_lagrangian": True,
+            "allocation_seconds": self.allocation_seconds,
+            "native_lagrangian_seconds": self.native_lagrangian_seconds,
+            "native_repair_seconds": self.native_repair_seconds,
+            "native_pack_seconds": self.native_pack_seconds,
+            "scoring_seconds_including_cache_build": self.scoring_seconds + self.cache_seconds,
+            "profile_seconds": self.profile_seconds,
+            "profile_calls": self.profile_calls,
+            "user_cpu_seconds": after.ru_utime - before.ru_utime,
+            "system_cpu_seconds": after.ru_stime - before.ru_stime,
+            "max_rss_kib": after.ru_maxrss,
+            "bit_identical_stream": True,
+            "states_and_scales_exact": True,
+            "scale_recovery_exact": True,
+            "stream_sha256": hashlib.sha256(stream).hexdigest(),
+            "candidate_relative_mse": result["candidate_metrics"]["relative_mse"],
+            "candidate_cosine": result["candidate_metrics"]["cosine"],
+        }
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(document, indent=2) + "\n")
+        return document
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Full-CUDA encoding with bit-identical cached original-domain operators")
+    parser.add_argument("--index", type=int, default=1001)
+    parser.add_argument("--role", default="gate")
+    parser.add_argument("--workers", type=int, default=24)
+    parser.add_argument("--scoring-workers", type=int, default=8)
+    parser.add_argument("--transform-workers", type=int, default=4)
+    parser.add_argument("--reference", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--stream", type=Path, required=True)
+    args = parser.parse_args()
+    with NativeRoleEncoder(args.workers, args.scoring_workers, args.transform_workers) as encoder:
+        document = encoder.encode(args.index, args.role, args.reference, args.output, args.stream)
+    print(json.dumps(document, indent=2), flush=True)
+
+
+if __name__ == "__main__":
+    main()

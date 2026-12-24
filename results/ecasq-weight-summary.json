@@ -1,0 +1,220 @@
+{
+  "paper": "Entropy-Constrained Adaptive Stochastic Quantization, arXiv:2608.18147v2",
+  "paper_url": "https://arxiv.org/abs/2608.18147v2",
+  "target_bpw": 1.7600694444444445,
+  "decision": "reject_after_bounded_real_weight_experiment",
+  "complete_matrix_candidate_run": false,
+  "solver_verification": {
+    "focused_tests": 6,
+    "exact_dp": "Section 4 true expected-output-entropy Lagrangian DP with weighted duplicate histograms; independent naive O(s*d^3) implementation, not the paper accelerated O(s*d^2) solver.",
+    "approximate_dp": "Section 5 joint interval/bit-entropy surrogate plus Section 6 refinement; not an exact ECASQ solution.",
+    "brute_force": "Exact and approximate DP outputs matched exhaustive small-vector objectives.",
+    "bitstreams": "Every measured ECASQ group passed static-rANS symbol and reconstruction decode round trips."
+  },
+  "experts": [
+    {
+      "index": 12051,
+      "region_weights": 32768,
+      "region_full_pin": {
+        "relative_mse": 0.09604378956080523,
+        "cosine": 0.9507661544621873,
+        "sse": 1.4067888628098109,
+        "energy": 14.647369384765625
+      },
+      "region_variable_rate": {
+        "relative_mse": 0.09604378956080523,
+        "cosine": 0.9507661544621873,
+        "sse": 1.4067888628098109,
+        "energy": 14.647369384765625,
+        "sample_bytes": 7168,
+        "map_bytes": 0,
+        "rate_map_roundtrip_verified": true,
+        "sample_baseline_bytes": 7168
+      },
+      "full_matrix_variable_rate": {
+        "relative_mse": 0.09587635484319734,
+        "cosine": 0.9508555289334261,
+        "bytes": 7785980,
+        "effective_bpw": 1.7600685402199074
+      },
+      "exact_dp": [
+        {
+          "index": 12051,
+          "multiplier": 0.001,
+          "levels": 4,
+          "expected_entropy": 1.5614786613897171,
+          "expected_unbiased_relative_mse": 0.4212287511711953,
+          "actual_realization_relative_mse": 0.45388836835764956,
+          "actual_bpw": 2.28125,
+          "payload_bytes": 73,
+          "roundtrip_verified": true
+        },
+        {
+          "index": 12051,
+          "multiplier": 0.03,
+          "levels": 4,
+          "expected_entropy": 1.5614786613897171,
+          "expected_unbiased_relative_mse": 0.4212287511711953,
+          "actual_realization_relative_mse": 0.45388836835764956,
+          "actual_bpw": 2.28125,
+          "payload_bytes": 73,
+          "roundtrip_verified": true
+        },
+        {
+          "index": 12051,
+          "multiplier": 0.3,
+          "levels": 4,
+          "expected_entropy": 1.5614786613897171,
+          "expected_unbiased_relative_mse": 0.4212287511711953,
+          "actual_realization_relative_mse": 0.45388836835764956,
+          "actual_bpw": 2.28125,
+          "payload_bytes": 73,
+          "roundtrip_verified": true
+        }
+      ],
+      "approximate": [
+        {
+          "config": {
+            "group_size": 1024,
+            "candidates": 64,
+            "levels": 8,
+            "refinement_rounds": 5
+          },
+          "expected_unbiased_relative_mse": 0.3812154342481124,
+          "actual_realization_relative_mse": 0.37837920459379604,
+          "actual_bpw_including_global_seed_frame": 1.955322265625,
+          "cosine": 0.8514578093986638,
+          "meets_target_bpw": false
+        },
+        {
+          "config": {
+            "group_size": 4096,
+            "candidates": 128,
+            "levels": 16,
+            "refinement_rounds": 5
+          },
+          "expected_unbiased_relative_mse": 0.3542111993863012,
+          "actual_realization_relative_mse": 0.3542666836854794,
+          "actual_bpw_including_global_seed_frame": 1.773193359375,
+          "cosine": 0.8590502834410206,
+          "meets_target_bpw": false
+        },
+        {
+          "config": {
+            "group_size": 4096,
+            "candidates": 128,
+            "levels": 32,
+            "refinement_rounds": 5
+          },
+          "expected_unbiased_relative_mse": 0.3542111993863012,
+          "actual_realization_relative_mse": 0.35439708908199835,
+          "actual_bpw_including_global_seed_frame": 1.772705078125,
+          "cosine": 0.8591534837129268,
+          "meets_target_bpw": false
+        }
+      ]
+    },
+    {
+      "index": 8298,
+      "region_weights": 32768,
+      "region_full_pin": {
+        "relative_mse": 0.0959308372761206,
+        "cosine": 0.9508287321429069,
+        "sse": 1.4932544712904192,
+        "energy": 15.565948486328125
+      },
+      "region_variable_rate": {
+        "relative_mse": 0.0959308372761206,
+        "cosine": 0.9508287321429069,
+        "sse": 1.4932544712904192,
+        "energy": 15.565948486328125,
+        "sample_bytes": 7168,
+        "map_bytes": 0,
+        "rate_map_roundtrip_verified": true,
+        "sample_baseline_bytes": 7168
+      },
+      "full_matrix_variable_rate": {
+        "relative_mse": 0.09588575056866329,
+        "cosine": 0.9508515239406762,
+        "bytes": 7785978,
+        "effective_bpw": 1.760068088107639
+      },
+      "exact_dp": [
+        {
+          "index": 8298,
+          "multiplier": 0.001,
+          "levels": 4,
+          "expected_entropy": 1.53207567834337,
+          "expected_unbiased_relative_mse": 0.48890036138358284,
+          "actual_realization_relative_mse": 0.5209086215797625,
+          "actual_bpw": 2.28125,
+          "payload_bytes": 73,
+          "roundtrip_verified": true
+        },
+        {
+          "index": 8298,
+          "multiplier": 0.03,
+          "levels": 4,
+          "expected_entropy": 1.53207567834337,
+          "expected_unbiased_relative_mse": 0.48890036138358284,
+          "actual_realization_relative_mse": 0.5209086215797625,
+          "actual_bpw": 2.28125,
+          "payload_bytes": 73,
+          "roundtrip_verified": true
+        },
+        {
+          "index": 8298,
+          "multiplier": 0.3,
+          "levels": 4,
+          "expected_entropy": 1.53207567834337,
+          "expected_unbiased_relative_mse": 0.48890036138358284,
+          "actual_realization_relative_mse": 0.5209086215797625,
+          "actual_bpw": 2.28125,
+          "payload_bytes": 73,
+          "roundtrip_verified": true
+        }
+      ],
+      "approximate": [
+        {
+          "config": {
+            "group_size": 1024,
+            "candidates": 64,
+            "levels": 8,
+            "refinement_rounds": 5
+          },
+          "expected_unbiased_relative_mse": 0.3858384431492326,
+          "actual_realization_relative_mse": 0.38452230896257555,
+          "actual_bpw_including_global_seed_frame": 1.937744140625,
+          "cosine": 0.8488842194716593,
+          "meets_target_bpw": false
+        },
+        {
+          "config": {
+            "group_size": 4096,
+            "candidates": 128,
+            "levels": 16,
+            "refinement_rounds": 5
+          },
+          "expected_unbiased_relative_mse": 0.39830219925104904,
+          "actual_realization_relative_mse": 0.39783675551336195,
+          "actual_bpw_including_global_seed_frame": 1.7119140625,
+          "cosine": 0.8460507592765297,
+          "meets_target_bpw": true
+        },
+        {
+          "config": {
+            "group_size": 4096,
+            "candidates": 128,
+            "levels": 32,
+            "refinement_rounds": 5
+          },
+          "expected_unbiased_relative_mse": 0.39830219925104904,
+          "actual_realization_relative_mse": 0.3985504912258266,
+          "actual_bpw_including_global_seed_frame": 1.7158203125,
+          "cosine": 0.846662773402482,
+          "meets_target_bpw": true
+        }
+      ]
+    }
+  ]
+}

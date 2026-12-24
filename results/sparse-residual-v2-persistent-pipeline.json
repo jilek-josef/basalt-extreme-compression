@@ -1,0 +1,1262 @@
+{
+  "method": "Bounded persistent multi-role native/CUDA encoder queue",
+  "configurations": [
+    {
+      "method": "Persistent spawned workers with retained CUDA workspaces, cached decode tables and scoring executors",
+      "run_name": "q02-s01",
+      "queue_size": 2,
+      "slots": 1,
+      "jobs": [
+        [
+          1001,
+          "gate"
+        ],
+        [
+          7003,
+          "gate"
+        ]
+      ],
+      "workers_per_role": 24,
+      "scoring_workers_per_slot": 8,
+      "transform_workers_per_slot": 4,
+      "cuda_tile_batch": 1024,
+      "startup_seconds": 0.07356530096149072,
+      "queue_seconds_excluding_startup": 37.38711135502672,
+      "wall_seconds": 37.77136638399679,
+      "seconds_per_role": 18.885683191998396,
+      "worker_startup_seconds": {
+        "0": 0.013102352968417108
+      },
+      "children_user_cpu_seconds": 113.919823,
+      "children_system_cpu_seconds": 3.649269,
+      "effective_cpu_cores": 3.112651282051909,
+      "aggregate_worker_peak_rss_upper_bound_kib": 4262360,
+      "simultaneous_single_worker_peak_rss_kib": 4262360,
+      "ram_monitor": {
+        "sample_count": 151,
+        "sampled_simultaneous_peak_kib": 4262016
+      },
+      "gpu_monitor": {
+        "sample_count": 141,
+        "mean_gpu_utilization_percent": 24.02836879432624,
+        "max_gpu_utilization_percent": 100.0,
+        "mean_power_draw_watts": 147.50234042553194,
+        "max_power_draw_watts": 350.06,
+        "max_sm_clock_mhz": 2910.0,
+        "max_temperature_c": 64.02
+      },
+      "all_states_scales_and_streams_exact": true,
+      "roles": [
+        {
+          "slot": 0,
+          "index": 1001,
+          "role": "gate",
+          "wall_seconds": 17.008660579042044,
+          "total_role_seconds_including_validation": 20.17794517998118,
+          "cached_scoring_seconds": 5.145396593026817,
+          "allocation_seconds": 1.5091582040768117,
+          "profile_seconds": {
+            "short_cuda_search": 3.3159012539545074,
+            "full_cuda_search": 4.364674711949192,
+            "decode_states": 2.0104405340971425,
+            "inverse_regularize": 0.6920941810822114,
+            "public_for_tiles": 0.7804113570018671,
+            "region_metrics": 0.7722249439684674,
+            "decode_baseline_sample": 0.607885706005618,
+            "serialize_custom_stream": 0.040398907964117825,
+            "decode_custom_stream": 0.6324648559675552
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 12,
+            "public_for_tiles": 12,
+            "region_metrics": 13,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 59.381045,
+          "system_cpu_seconds": 1.003936,
+          "max_rss_kib": 4001336,
+          "stream_sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 0,
+          "index": 7003,
+          "role": "gate",
+          "wall_seconds": 15.04056497203419,
+          "total_role_seconds_including_validation": 17.20587272400735,
+          "cached_scoring_seconds": 3.9208869300200604,
+          "allocation_seconds": 1.6202467029215768,
+          "profile_seconds": {
+            "short_cuda_search": 3.4059394980431534,
+            "full_cuda_search": 4.320423972036224,
+            "decode_states": 1.8438254059292376,
+            "inverse_regularize": 0.6196004451485351,
+            "public_for_tiles": 0.6901557449600659,
+            "region_metrics": 0.6400531220133416,
+            "decode_baseline_sample": 0.6011201459914446,
+            "serialize_custom_stream": 0.04281264002202079,
+            "decode_custom_stream": 0.6240119849680923
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 49.561128,
+          "system_cpu_seconds": 0.1783189999999999,
+          "max_rss_kib": 4262360,
+          "stream_sha256": "9819ac212219984e29118b6f3f34839f74c1382ac12640cc0a108d451283497c",
+          "states_scales_and_stream_exact": true
+        }
+      ],
+      "full_model_encoding_started": false
+    },
+    {
+      "method": "Persistent spawned workers with retained CUDA workspaces, cached decode tables and scoring executors",
+      "run_name": "q02-s02",
+      "queue_size": 2,
+      "slots": 2,
+      "jobs": [
+        [
+          1001,
+          "gate"
+        ],
+        [
+          7003,
+          "gate"
+        ]
+      ],
+      "workers_per_role": 24,
+      "scoring_workers_per_slot": 8,
+      "transform_workers_per_slot": 4,
+      "cuda_tile_batch": 1024,
+      "startup_seconds": 0.06150372698903084,
+      "queue_seconds_excluding_startup": 25.695761509006843,
+      "wall_seconds": 25.953821028000675,
+      "seconds_per_role": 12.976910514000338,
+      "worker_startup_seconds": {
+        "0": 0.0102866769884713,
+        "1": 0.009896082046907395
+      },
+      "children_user_cpu_seconds": 141.265082,
+      "children_system_cpu_seconds": 4.543716999999999,
+      "effective_cpu_cores": 5.6180089568581035,
+      "aggregate_worker_peak_rss_upper_bound_kib": 7998336,
+      "simultaneous_single_worker_peak_rss_kib": 3999172,
+      "ram_monitor": {
+        "sample_count": 104,
+        "sampled_simultaneous_peak_kib": 7646540
+      },
+      "gpu_monitor": {
+        "sample_count": 97,
+        "mean_gpu_utilization_percent": 35.03092783505155,
+        "max_gpu_utilization_percent": 100.0,
+        "mean_power_draw_watts": 178.9623711340206,
+        "max_power_draw_watts": 416.31,
+        "max_sm_clock_mhz": 2902.0,
+        "max_temperature_c": 65.28
+      },
+      "all_states_scales_and_streams_exact": true,
+      "roles": [
+        {
+          "slot": 1,
+          "index": 7003,
+          "role": "gate",
+          "wall_seconds": 21.9177718309802,
+          "total_role_seconds_including_validation": 24.588472886011004,
+          "cached_scoring_seconds": 4.458268215996213,
+          "allocation_seconds": 1.7267031398369,
+          "profile_seconds": {
+            "short_cuda_search": 7.53354348114226,
+            "full_cuda_search": 8.493760838988237,
+            "decode_states": 2.5939560990664177,
+            "inverse_regularize": 0.7410729140392505,
+            "public_for_tiles": 0.8509307448402978,
+            "region_metrics": 0.9606396009330638,
+            "decode_baseline_sample": 0.6658919279580005,
+            "serialize_custom_stream": 0.043698701018001884,
+            "decode_custom_stream": 0.7077538620214909
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 63.51380999999999,
+          "system_cpu_seconds": 1.2196159999999998,
+          "max_rss_kib": 3999164,
+          "stream_sha256": "9819ac212219984e29118b6f3f34839f74c1382ac12640cc0a108d451283497c",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 0,
+          "index": 1001,
+          "role": "gate",
+          "wall_seconds": 23.028025806997903,
+          "total_role_seconds_including_validation": 25.694036809029058,
+          "cached_scoring_seconds": 5.792920227977447,
+          "allocation_seconds": 1.6029953477554955,
+          "profile_seconds": {
+            "short_cuda_search": 6.397937281057239,
+            "full_cuda_search": 8.595615565951448,
+            "decode_states": 2.475322762853466,
+            "inverse_regularize": 0.7594777631456964,
+            "public_for_tiles": 0.868798054929357,
+            "region_metrics": 0.9633437209995463,
+            "decode_baseline_sample": 0.6397764380089939,
+            "serialize_custom_stream": 0.041463437024503946,
+            "decode_custom_stream": 0.6290455579874106
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 12,
+            "public_for_tiles": 12,
+            "region_metrics": 13,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 72.836713,
+          "system_cpu_seconds": 1.2805460000000002,
+          "max_rss_kib": 3999172,
+          "stream_sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06",
+          "states_scales_and_stream_exact": true
+        }
+      ],
+      "full_model_encoding_started": false
+    },
+    {
+      "method": "Persistent spawned workers with retained CUDA workspaces, cached decode tables and scoring executors",
+      "run_name": "q04-s02",
+      "queue_size": 4,
+      "slots": 2,
+      "jobs": [
+        [
+          1001,
+          "gate"
+        ],
+        [
+          7003,
+          "gate"
+        ],
+        [
+          1001,
+          "up"
+        ],
+        [
+          7003,
+          "up"
+        ]
+      ],
+      "workers_per_role": 24,
+      "scoring_workers_per_slot": 8,
+      "transform_workers_per_slot": 4,
+      "cuda_tile_batch": 1024,
+      "startup_seconds": 0.05992031696951017,
+      "queue_seconds_excluding_startup": 46.96526708203601,
+      "wall_seconds": 47.23760224098805,
+      "seconds_per_role": 11.809400560247013,
+      "worker_startup_seconds": {
+        "0": 0.009969200997147709,
+        "1": 0.009983840980567038
+      },
+      "children_user_cpu_seconds": 271.30271200000004,
+      "children_system_cpu_seconds": 7.200995000000001,
+      "effective_cpu_cores": 5.895805328542743,
+      "aggregate_worker_peak_rss_upper_bound_kib": 8475220,
+      "simultaneous_single_worker_peak_rss_kib": 4262792,
+      "ram_monitor": {
+        "sample_count": 189,
+        "sampled_simultaneous_peak_kib": 8338280
+      },
+      "gpu_monitor": {
+        "sample_count": 175,
+        "mean_gpu_utilization_percent": 37.53142857142857,
+        "max_gpu_utilization_percent": 100.0,
+        "mean_power_draw_watts": 187.3733714285714,
+        "max_power_draw_watts": 416.25,
+        "max_sm_clock_mhz": 2902.0,
+        "max_temperature_c": 67.58
+      },
+      "all_states_scales_and_streams_exact": true,
+      "roles": [
+        {
+          "slot": 1,
+          "index": 7003,
+          "role": "gate",
+          "wall_seconds": 22.502995821996592,
+          "total_role_seconds_including_validation": 25.156025564996526,
+          "cached_scoring_seconds": 4.510196553077549,
+          "allocation_seconds": 1.7688651350908913,
+          "profile_seconds": {
+            "short_cuda_search": 7.424289079906885,
+            "full_cuda_search": 8.986457174934912,
+            "decode_states": 2.762617380998563,
+            "inverse_regularize": 0.7197163329692557,
+            "public_for_tiles": 0.8359900020877831,
+            "region_metrics": 0.9026335880625993,
+            "decode_baseline_sample": 0.6815444650128484,
+            "serialize_custom_stream": 0.04436670301947743,
+            "decode_custom_stream": 0.6693921320256777
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 64.25241899999999,
+          "system_cpu_seconds": 1.262458,
+          "max_rss_kib": 3998660,
+          "stream_sha256": "9819ac212219984e29118b6f3f34839f74c1382ac12640cc0a108d451283497c",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 0,
+          "index": 1001,
+          "role": "gate",
+          "wall_seconds": 23.56468146800762,
+          "total_role_seconds_including_validation": 26.224320042005274,
+          "cached_scoring_seconds": 5.652720787038561,
+          "allocation_seconds": 1.637936621089466,
+          "profile_seconds": {
+            "short_cuda_search": 7.538690160086844,
+            "full_cuda_search": 8.979189851030242,
+            "decode_states": 2.7373981898999773,
+            "inverse_regularize": 0.7508434220799245,
+            "public_for_tiles": 0.8486541709280573,
+            "region_metrics": 0.9565856290282682,
+            "decode_baseline_sample": 0.6231837290106341,
+            "serialize_custom_stream": 0.0452735319850035,
+            "decode_custom_stream": 0.6742209760122932
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 12,
+            "public_for_tiles": 12,
+            "region_metrics": 13,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 73.670794,
+          "system_cpu_seconds": 1.2641559999999998,
+          "max_rss_kib": 4001672,
+          "stream_sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 0,
+          "index": 7003,
+          "role": "up",
+          "wall_seconds": 17.848027223022655,
+          "total_role_seconds_including_validation": 20.29644379898673,
+          "cached_scoring_seconds": 4.402225228026509,
+          "allocation_seconds": 1.7023544529802166,
+          "profile_seconds": {
+            "short_cuda_search": 3.6697723020333797,
+            "full_cuda_search": 5.961508726992179,
+            "decode_states": 2.084155322983861,
+            "inverse_regularize": 0.6690839459770359,
+            "public_for_tiles": 0.7569014120381325,
+            "region_metrics": 0.7389622170594521,
+            "decode_baseline_sample": 0.6943223560228944,
+            "serialize_custom_stream": 0.04073237703414634,
+            "decode_custom_stream": 0.6423377540195361
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 56.55750600000002,
+          "system_cpu_seconds": 0.23808099999999977,
+          "max_rss_kib": 4262792,
+          "stream_sha256": "666bb8c1729d53ecf5d74e0bb8c678c387e3baa980ab96b664f508c42cb9f2c2",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 1,
+          "index": 1001,
+          "role": "up",
+          "wall_seconds": 19.362118087010458,
+          "total_role_seconds_including_validation": 21.805913066025823,
+          "cached_scoring_seconds": 5.603728468937334,
+          "allocation_seconds": 1.6187590778572485,
+          "profile_seconds": {
+            "short_cuda_search": 5.468441554054152,
+            "full_cuda_search": 6.097441999998409,
+            "decode_states": 1.9846196011058055,
+            "inverse_regularize": 0.731658381933812,
+            "public_for_tiles": 0.8353596439701505,
+            "region_metrics": 0.8817177339224145,
+            "decode_baseline_sample": 0.6167840849957429,
+            "serialize_custom_stream": 0.039538712007924914,
+            "decode_custom_stream": 0.6350235919817351
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 12,
+            "public_for_tiles": 12,
+            "region_metrics": 13,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 67.51079,
+          "system_cpu_seconds": 0.546335,
+          "max_rss_kib": 4212428,
+          "stream_sha256": "2a56772813dea1179783da45e1e5cffe7642b2bab9ccd4252ee8875be8e6b81e",
+          "states_scales_and_stream_exact": true
+        }
+      ],
+      "full_model_encoding_started": false
+    },
+    {
+      "method": "Persistent spawned workers with retained CUDA workspaces, cached decode tables and scoring executors",
+      "run_name": "q04-s04",
+      "queue_size": 4,
+      "slots": 4,
+      "jobs": [
+        [
+          1001,
+          "gate"
+        ],
+        [
+          7003,
+          "gate"
+        ],
+        [
+          1001,
+          "up"
+        ],
+        [
+          7003,
+          "up"
+        ]
+      ],
+      "workers_per_role": 24,
+      "scoring_workers_per_slot": 8,
+      "transform_workers_per_slot": 4,
+      "cuda_tile_batch": 1024,
+      "startup_seconds": 0.06267276703147218,
+      "queue_seconds_excluding_startup": 38.29610852495534,
+      "wall_seconds": 38.537827163992915,
+      "seconds_per_role": 9.634456790998229,
+      "worker_startup_seconds": {
+        "0": 0.010518934985157102,
+        "1": 0.010529254970606416,
+        "2": 0.010476546012796462,
+        "3": 0.010385036992374808
+      },
+      "children_user_cpu_seconds": 391.14938500000005,
+      "children_system_cpu_seconds": 11.53989,
+      "effective_cpu_cores": 10.449195106055308,
+      "aggregate_worker_peak_rss_upper_bound_kib": 15995852,
+      "simultaneous_single_worker_peak_rss_kib": 4001464,
+      "ram_monitor": {
+        "sample_count": 154,
+        "sampled_simultaneous_peak_kib": 15004872
+      },
+      "gpu_monitor": {
+        "sample_count": 142,
+        "mean_gpu_utilization_percent": 47.37323943661972,
+        "max_gpu_utilization_percent": 100.0,
+        "mean_power_draw_watts": 215.77528169014082,
+        "max_power_draw_watts": 416.5,
+        "max_sm_clock_mhz": 2902.0,
+        "max_temperature_c": 68.57
+      },
+      "all_states_scales_and_streams_exact": true,
+      "roles": [
+        {
+          "slot": 1,
+          "index": 7003,
+          "role": "gate",
+          "wall_seconds": 30.703351358009968,
+          "total_role_seconds_including_validation": 34.51387473702198,
+          "cached_scoring_seconds": 6.151922044111416,
+          "allocation_seconds": 2.2219607772422023,
+          "profile_seconds": {
+            "short_cuda_search": 11.555049713992048,
+            "full_cuda_search": 13.362579856067896,
+            "decode_states": 2.980395297985524,
+            "inverse_regularize": 0.8751245340099558,
+            "public_for_tiles": 1.0414144138921984,
+            "region_metrics": 1.2761141859227791,
+            "decode_baseline_sample": 0.9540637179743499,
+            "serialize_custom_stream": 0.04782656399765983,
+            "decode_custom_stream": 0.8799919979646802
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 88.090664,
+          "system_cpu_seconds": 1.7135099999999999,
+          "max_rss_kib": 3998128,
+          "stream_sha256": "9819ac212219984e29118b6f3f34839f74c1382ac12640cc0a108d451283497c",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 2,
+          "index": 1001,
+          "role": "up",
+          "wall_seconds": 32.26883771002758,
+          "total_role_seconds_including_validation": 36.158105904993135,
+          "cached_scoring_seconds": 7.503109315934125,
+          "allocation_seconds": 2.235315859725233,
+          "profile_seconds": {
+            "short_cuda_search": 10.866899462009314,
+            "full_cuda_search": 13.55143972899532,
+            "decode_states": 3.080129485926591,
+            "inverse_regularize": 0.9768155100173317,
+            "public_for_tiles": 1.1671999259851873,
+            "region_metrics": 1.1660179399186745,
+            "decode_baseline_sample": 0.8942039380199276,
+            "serialize_custom_stream": 0.04605115496087819,
+            "decode_custom_stream": 0.6986968240235001
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 12,
+            "public_for_tiles": 12,
+            "region_metrics": 13,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 98.149047,
+          "system_cpu_seconds": 1.706226,
+          "max_rss_kib": 3996560,
+          "stream_sha256": "2a56772813dea1179783da45e1e5cffe7642b2bab9ccd4252ee8875be8e6b81e",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 3,
+          "index": 7003,
+          "role": "up",
+          "wall_seconds": 32.65947167901322,
+          "total_role_seconds_including_validation": 36.55617956601782,
+          "cached_scoring_seconds": 5.8630003139260225,
+          "allocation_seconds": 2.1300738079007715,
+          "profile_seconds": {
+            "short_cuda_search": 13.032227468967903,
+            "full_cuda_search": 15.391542513971217,
+            "decode_states": 3.193052524991799,
+            "inverse_regularize": 0.9005198850063607,
+            "public_for_tiles": 1.0614330669632182,
+            "region_metrics": 1.2105090758996084,
+            "decode_baseline_sample": 0.8039000169956125,
+            "serialize_custom_stream": 0.04580933798570186,
+            "decode_custom_stream": 0.7665261919610202
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 89.214529,
+          "system_cpu_seconds": 1.7415189999999998,
+          "max_rss_kib": 3999700,
+          "stream_sha256": "666bb8c1729d53ecf5d74e0bb8c678c387e3baa980ab96b664f508c42cb9f2c2",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 0,
+          "index": 1001,
+          "role": "gate",
+          "wall_seconds": 34.352803400019184,
+          "total_role_seconds_including_validation": 38.294432983966544,
+          "cached_scoring_seconds": 7.4022265379317105,
+          "allocation_seconds": 1.965631646104157,
+          "profile_seconds": {
+            "short_cuda_search": 13.22213350905804,
+            "full_cuda_search": 15.264257219037972,
+            "decode_states": 3.645868634164799,
+            "inverse_regularize": 0.9609590569743887,
+            "public_for_tiles": 1.134544737113174,
+            "region_metrics": 1.3127986040199175,
+            "decode_baseline_sample": 0.8139558489783667,
+            "serialize_custom_stream": 0.04193898302037269,
+            "decode_custom_stream": 0.6389530529850163
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 12,
+            "public_for_tiles": 12,
+            "region_metrics": 13,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 101.600207,
+          "system_cpu_seconds": 1.7585689999999998,
+          "max_rss_kib": 4001464,
+          "stream_sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06",
+          "states_scales_and_stream_exact": true
+        }
+      ],
+      "full_model_encoding_started": false
+    },
+    {
+      "method": "Persistent spawned workers with retained CUDA workspaces, cached decode tables and scoring executors",
+      "run_name": "q06-s03",
+      "queue_size": 6,
+      "slots": 3,
+      "jobs": [
+        [
+          1001,
+          "gate"
+        ],
+        [
+          7003,
+          "gate"
+        ],
+        [
+          1001,
+          "up"
+        ],
+        [
+          7003,
+          "up"
+        ],
+        [
+          1001,
+          "down"
+        ],
+        [
+          7003,
+          "down"
+        ]
+      ],
+      "workers_per_role": 24,
+      "scoring_workers_per_slot": 8,
+      "transform_workers_per_slot": 4,
+      "cuda_tile_batch": 1024,
+      "startup_seconds": 0.0614419539924711,
+      "queue_seconds_excluding_startup": 61.44175155402627,
+      "wall_seconds": 61.765280477993656,
+      "seconds_per_role": 10.294213412998943,
+      "worker_startup_seconds": {
+        "0": 0.009988152014557272,
+        "1": 0.010107829992193729,
+        "2": 0.010278258007019758
+      },
+      "children_user_cpu_seconds": 495.9026029999999,
+      "children_system_cpu_seconds": 12.697441999999999,
+      "effective_cpu_cores": 8.23440031461055,
+      "aggregate_worker_peak_rss_upper_bound_kib": 12641456,
+      "simultaneous_single_worker_peak_rss_kib": 4214364,
+      "ram_monitor": {
+        "sample_count": 247,
+        "sampled_simultaneous_peak_kib": 12222912
+      },
+      "gpu_monitor": {
+        "sample_count": 230,
+        "mean_gpu_utilization_percent": 49.2695652173913,
+        "max_gpu_utilization_percent": 100.0,
+        "mean_power_draw_watts": 228.23786956521738,
+        "max_power_draw_watts": 415.72,
+        "max_sm_clock_mhz": 2902.0,
+        "max_temperature_c": 69.1
+      },
+      "all_states_scales_and_streams_exact": true,
+      "roles": [
+        {
+          "slot": 0,
+          "index": 1001,
+          "role": "gate",
+          "wall_seconds": 30.18234790698625,
+          "total_role_seconds_including_validation": 33.37846846500179,
+          "cached_scoring_seconds": 6.797004456922878,
+          "allocation_seconds": 2.1472084337146953,
+          "profile_seconds": {
+            "short_cuda_search": 11.233622690022457,
+            "full_cuda_search": 12.734960670990404,
+            "decode_states": 2.6499322029412724,
+            "inverse_regularize": 0.9330702899605967,
+            "public_for_tiles": 1.1041612170520239,
+            "region_metrics": 1.4061098209931515,
+            "decode_baseline_sample": 0.8860029049683362,
+            "serialize_custom_stream": 0.048252979991957545,
+            "decode_custom_stream": 0.8065611979691312
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 12,
+            "public_for_tiles": 12,
+            "region_metrics": 13,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 92.342045,
+          "system_cpu_seconds": 1.6757230000000003,
+          "max_rss_kib": 4001148,
+          "stream_sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 1,
+          "index": 7003,
+          "role": "gate",
+          "wall_seconds": 31.35051703598583,
+          "total_role_seconds_including_validation": 34.58507476997329,
+          "cached_scoring_seconds": 5.628432676021475,
+          "allocation_seconds": 2.0562923828256316,
+          "profile_seconds": {
+            "short_cuda_search": 11.87942294793902,
+            "full_cuda_search": 14.471593635040335,
+            "decode_states": 2.8649128428078257,
+            "inverse_regularize": 0.9917477949056774,
+            "public_for_tiles": 1.2343680119956844,
+            "region_metrics": 1.3994100539712235,
+            "decode_baseline_sample": 0.710713576991111,
+            "serialize_custom_stream": 0.055134798982180655,
+            "decode_custom_stream": 0.8085638940101489
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 85.595288,
+          "system_cpu_seconds": 1.7818789999999998,
+          "max_rss_kib": 3999380,
+          "stream_sha256": "9819ac212219984e29118b6f3f34839f74c1382ac12640cc0a108d451283497c",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 2,
+          "index": 1001,
+          "role": "up",
+          "wall_seconds": 32.32428817998152,
+          "total_role_seconds_including_validation": 35.570999782008585,
+          "cached_scoring_seconds": 6.804601866111625,
+          "allocation_seconds": 1.8982763880630955,
+          "profile_seconds": {
+            "short_cuda_search": 12.00607552099973,
+            "full_cuda_search": 14.481320109043736,
+            "decode_states": 3.016710638999939,
+            "inverse_regularize": 0.9455525979865342,
+            "public_for_tiles": 1.1353145140456036,
+            "region_metrics": 1.3255366980447434,
+            "decode_baseline_sample": 0.8216113380040042,
+            "serialize_custom_stream": 0.05236309202155098,
+            "decode_custom_stream": 0.8314602840109728
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 12,
+            "public_for_tiles": 12,
+            "region_metrics": 13,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 94.22431900000001,
+          "system_cpu_seconds": 1.8425110000000002,
+          "max_rss_kib": 3999024,
+          "stream_sha256": "2a56772813dea1179783da45e1e5cffe7642b2bab9ccd4252ee8875be8e6b81e",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 0,
+          "index": 7003,
+          "role": "up",
+          "wall_seconds": 22.427142123982776,
+          "total_role_seconds_including_validation": 25.44968467100989,
+          "cached_scoring_seconds": 5.032796103972942,
+          "allocation_seconds": 1.8869939498836175,
+          "profile_seconds": {
+            "short_cuda_search": 7.185414606065024,
+            "full_cuda_search": 8.616637446975801,
+            "decode_states": 2.073449974122923,
+            "inverse_regularize": 0.7957643739064224,
+            "public_for_tiles": 0.9241233291104436,
+            "region_metrics": 1.036592164018657,
+            "decode_baseline_sample": 0.7808055820059963,
+            "serialize_custom_stream": 0.06213934702100232,
+            "decode_custom_stream": 0.8003263339633122
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 68.994998,
+          "system_cpu_seconds": 0.5840920000000001,
+          "max_rss_kib": 4213456,
+          "stream_sha256": "666bb8c1729d53ecf5d74e0bb8c678c387e3baa980ab96b664f508c42cb9f2c2",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 1,
+          "index": 1001,
+          "role": "down",
+          "wall_seconds": 22.195864957990125,
+          "total_role_seconds_including_validation": 25.2679097239743,
+          "cached_scoring_seconds": 5.058384824893437,
+          "allocation_seconds": 1.399383716052398,
+          "profile_seconds": {
+            "short_cuda_search": 7.437652677996084,
+            "full_cuda_search": 9.036509579978883,
+            "decode_states": 2.2835332770482637,
+            "inverse_regularize": 0.6548560569644906,
+            "public_for_tiles": 0.7846879370044917,
+            "region_metrics": 0.9888803850044496,
+            "decode_baseline_sample": 0.838759078993462,
+            "serialize_custom_stream": 0.0448001820477657,
+            "decode_custom_stream": 0.712213913036976
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 68.06214699999998,
+          "system_cpu_seconds": 0.5605280000000001,
+          "max_rss_kib": 4214364,
+          "stream_sha256": "7e81161556a1350d796a0a8f90d730cc7cc9bfb8f167007acb1986d2e2e62787",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 2,
+          "index": 7003,
+          "role": "down",
+          "wall_seconds": 22.893631334009115,
+          "total_role_seconds_including_validation": 25.86697599705076,
+          "cached_scoring_seconds": 5.090622249059379,
+          "allocation_seconds": 1.6776251991395839,
+          "profile_seconds": {
+            "short_cuda_search": 7.975217654951848,
+            "full_cuda_search": 9.1517314161174,
+            "decode_states": 2.5286059089703485,
+            "inverse_regularize": 0.7509199359919876,
+            "public_for_tiles": 0.8850053529604338,
+            "region_metrics": 0.9849061648710631,
+            "decode_baseline_sample": 0.8588681420078501,
+            "serialize_custom_stream": 0.0415147400344722,
+            "decode_custom_stream": 0.6258147429907694
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 69.78351,
+          "system_cpu_seconds": 0.552203,
+          "max_rss_kib": 4213636,
+          "stream_sha256": "c48e4618b828e66d61e3c598837115dfd8eb64ac7dcb6c2ce73a1ef3ef8467e4",
+          "states_scales_and_stream_exact": true
+        }
+      ],
+      "full_model_encoding_started": false
+    },
+    {
+      "method": "Persistent spawned workers with retained CUDA workspaces, cached decode tables and scoring executors",
+      "run_name": "q06-s06",
+      "queue_size": 6,
+      "slots": 6,
+      "jobs": [
+        [
+          1001,
+          "gate"
+        ],
+        [
+          7003,
+          "gate"
+        ],
+        [
+          1001,
+          "up"
+        ],
+        [
+          7003,
+          "up"
+        ],
+        [
+          1001,
+          "down"
+        ],
+        [
+          7003,
+          "down"
+        ]
+      ],
+      "workers_per_role": 24,
+      "scoring_workers_per_slot": 8,
+      "transform_workers_per_slot": 4,
+      "cuda_tile_batch": 1024,
+      "startup_seconds": 0.06862491101492196,
+      "queue_seconds_excluding_startup": 54.86512076598592,
+      "wall_seconds": 55.10254867299227,
+      "seconds_per_role": 9.183758112165378,
+      "worker_startup_seconds": {
+        "0": 0.010738293000031263,
+        "1": 0.010856871958822012,
+        "2": 0.010348487994633615,
+        "3": 0.010785662976559252,
+        "4": 0.010653624020051211,
+        "5": 0.013073076028376818
+      },
+      "children_user_cpu_seconds": 770.4912549999999,
+      "children_system_cpu_seconds": 25.811013999999993,
+      "effective_cpu_cores": 14.45127835602813,
+      "aggregate_worker_peak_rss_upper_bound_kib": 23993656,
+      "simultaneous_single_worker_peak_rss_kib": 4001316,
+      "ram_monitor": {
+        "sample_count": 221,
+        "sampled_simultaneous_peak_kib": 22629012
+      },
+      "gpu_monitor": {
+        "sample_count": 199,
+        "mean_gpu_utilization_percent": 49.040201005025125,
+        "max_gpu_utilization_percent": 100.0,
+        "mean_power_draw_watts": 222.3714070351759,
+        "max_power_draw_watts": 416.37,
+        "max_sm_clock_mhz": 2902.0,
+        "max_temperature_c": 71.38
+      },
+      "all_states_scales_and_streams_exact": true,
+      "roles": [
+        {
+          "slot": 5,
+          "index": 7003,
+          "role": "down",
+          "wall_seconds": 45.754181104013696,
+          "total_role_seconds_including_validation": 51.02762824704405,
+          "cached_scoring_seconds": 8.003683623916004,
+          "allocation_seconds": 3.5960824005887844,
+          "profile_seconds": {
+            "short_cuda_search": 19.403819601982832,
+            "full_cuda_search": 21.929562208009884,
+            "decode_states": 3.842948592151515,
+            "inverse_regularize": 0.8600532001000829,
+            "public_for_tiles": 1.094706013042014,
+            "region_metrics": 2.042332339915447,
+            "decode_baseline_sample": 1.4637255500419997,
+            "serialize_custom_stream": 0.06273088196758181,
+            "decode_custom_stream": 1.2527505779871717
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 112.35416400000001,
+          "system_cpu_seconds": 2.801081,
+          "max_rss_kib": 3998192,
+          "stream_sha256": "c48e4618b828e66d61e3c598837115dfd8eb64ac7dcb6c2ce73a1ef3ef8467e4",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 2,
+          "index": 1001,
+          "role": "up",
+          "wall_seconds": 48.17686635104474,
+          "total_role_seconds_including_validation": 53.204304712999146,
+          "cached_scoring_seconds": 11.00359263800783,
+          "allocation_seconds": 2.9961917850887403,
+          "profile_seconds": {
+            "short_cuda_search": 19.40616900700843,
+            "full_cuda_search": 20.93069547502091,
+            "decode_states": 4.431430027878378,
+            "inverse_regularize": 1.0807897251215763,
+            "public_for_tiles": 1.3160209960769862,
+            "region_metrics": 2.1150028989068232,
+            "decode_baseline_sample": 1.2657486110110767,
+            "serialize_custom_stream": 0.056529076013248414,
+            "decode_custom_stream": 0.9692633629892953
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 12,
+            "public_for_tiles": 12,
+            "region_metrics": 13,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 137.111665,
+          "system_cpu_seconds": 2.784906,
+          "max_rss_kib": 4000752,
+          "stream_sha256": "2a56772813dea1179783da45e1e5cffe7642b2bab9ccd4252ee8875be8e6b81e",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 1,
+          "index": 7003,
+          "role": "gate",
+          "wall_seconds": 47.912039850023575,
+          "total_role_seconds_including_validation": 53.477559499035124,
+          "cached_scoring_seconds": 7.888586201996077,
+          "allocation_seconds": 2.850288657937199,
+          "profile_seconds": {
+            "short_cuda_search": 19.65628017706331,
+            "full_cuda_search": 23.914617304923013,
+            "decode_states": 4.352452529012226,
+            "inverse_regularize": 1.5824602950015105,
+            "public_for_tiles": 1.8526627570390701,
+            "region_metrics": 1.973513273987919,
+            "decode_baseline_sample": 1.407529224990867,
+            "serialize_custom_stream": 0.05914132500765845,
+            "decode_custom_stream": 0.7708798559615389
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 116.751416,
+          "system_cpu_seconds": 2.702335,
+          "max_rss_kib": 3996932,
+          "stream_sha256": "9819ac212219984e29118b6f3f34839f74c1382ac12640cc0a108d451283497c",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 4,
+          "index": 1001,
+          "role": "down",
+          "wall_seconds": 48.457300934009254,
+          "total_role_seconds_including_validation": 53.861847871972714,
+          "cached_scoring_seconds": 8.559902025037445,
+          "allocation_seconds": 3.2044426579377614,
+          "profile_seconds": {
+            "short_cuda_search": 22.09721080394229,
+            "full_cuda_search": 24.110140634991694,
+            "decode_states": 4.5149692061240785,
+            "inverse_regularize": 1.0449741300544702,
+            "public_for_tiles": 1.3334503549267538,
+            "region_metrics": 1.8694494789233431,
+            "decode_baseline_sample": 0.8942890320322476,
+            "serialize_custom_stream": 0.049723234958946705,
+            "decode_custom_stream": 0.7845724759972654
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 120.346444,
+          "system_cpu_seconds": 2.967825,
+          "max_rss_kib": 3996680,
+          "stream_sha256": "7e81161556a1350d796a0a8f90d730cc7cc9bfb8f167007acb1986d2e2e62787",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 3,
+          "index": 7003,
+          "role": "up",
+          "wall_seconds": 48.862591265002266,
+          "total_role_seconds_including_validation": 54.48324167600367,
+          "cached_scoring_seconds": 8.661844879970886,
+          "allocation_seconds": 2.9408617489389144,
+          "profile_seconds": {
+            "short_cuda_search": 22.08882646501297,
+            "full_cuda_search": 23.994679155992344,
+            "decode_states": 4.7314146350254305,
+            "inverse_regularize": 1.1631520969676785,
+            "public_for_tiles": 1.4753845360828564,
+            "region_metrics": 2.159892911906354,
+            "decode_baseline_sample": 1.0270010710228235,
+            "serialize_custom_stream": 0.0497276249807328,
+            "decode_custom_stream": 0.6608611900010146
+          },
+          "profile_calls": {
+            "short_cuda_search": 5,
+            "full_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 11,
+            "public_for_tiles": 11,
+            "region_metrics": 12,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 122.37304900000001,
+          "system_cpu_seconds": 3.1784610000000004,
+          "max_rss_kib": 4001316,
+          "stream_sha256": "666bb8c1729d53ecf5d74e0bb8c678c387e3baa980ab96b664f508c42cb9f2c2",
+          "states_scales_and_stream_exact": true
+        },
+        {
+          "slot": 0,
+          "index": 1001,
+          "role": "gate",
+          "wall_seconds": 49.60173869499704,
+          "total_role_seconds_including_validation": 54.863420636043884,
+          "cached_scoring_seconds": 10.890106677019503,
+          "allocation_seconds": 2.4290148950531147,
+          "profile_seconds": {
+            "full_cuda_search": 23.688429662084673,
+            "short_cuda_search": 17.808360406022985,
+            "decode_states": 4.287082941969857,
+            "inverse_regularize": 1.3167089718626812,
+            "public_for_tiles": 1.6128247170126997,
+            "region_metrics": 2.2847335339756683,
+            "decode_baseline_sample": 1.052885796991177,
+            "serialize_custom_stream": 0.04337313998257741,
+            "decode_custom_stream": 0.6396416299976408
+          },
+          "profile_calls": {
+            "full_cuda_search": 5,
+            "short_cuda_search": 5,
+            "decode_states": 15,
+            "inverse_regularize": 12,
+            "public_for_tiles": 12,
+            "region_metrics": 13,
+            "decode_baseline_sample": 1,
+            "serialize_custom_stream": 1,
+            "decode_custom_stream": 1
+          },
+          "user_cpu_seconds": 133.048621,
+          "system_cpu_seconds": 2.88851,
+          "max_rss_kib": 3999784,
+          "stream_sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06",
+          "states_scales_and_stream_exact": true
+        }
+      ],
+      "full_model_encoding_started": false
+    }
+  ],
+  "pair_speedup": 1.45532969281273,
+  "best_configuration": "q06-s06",
+  "best_seconds_per_role": 9.183758112165378,
+  "best_aggregate_worker_peak_rss_upper_bound_kib": 23993656,
+  "full_model_extrapolation": {
+    "role_count": 46080,
+    "best_measured_queue_eta_days": 4.898004326488202,
+    "sequential_pair_eta_days": 10.072364369065811,
+    "assumptions": [
+      "Constant throughput at the best measured queue depth; no linear improvement beyond six roles is assumed.",
+      "Role variation, full-model I/O and startup of a real model-wide driver are excluded.",
+      "The ETA is evidence from six complete roles, not a full-model encoding run."
+    ]
+  },
+  "one_day_target": {
+    "target_seconds_per_role": 1.875,
+    "best_measured_seconds_per_role": 9.183758112165378,
+    "best_measured_eta_days": 4.898004326488202,
+    "remaining_speedup_required": 4.898004326488202,
+    "target_reached": false,
+    "previous_seconds_per_role": 12.623119596003866,
+    "improvement_over_previous": 1.3745047987797605
+  },
+  "scaling_attempts": {
+    "scoring_workers_4_seconds_per_role": 8.536158803006401,
+    "scoring_workers_16_seconds_per_role": 8.44818472416955,
+    "transform_workers_2_seconds_per_role": 8.432244653658321,
+    "transform_workers_8_seconds_per_role": 9.613228689161284,
+    "twelve_slot_attempt": "rejected: CUDA allocation error 7 from aggregate device workspace; one parent completed exactly but more slowly"
+  },
+  "remaining_blockers": [
+    "Exact FP64 block scoring and host orchestration still dominate CPU time; 4 and 16 scoring workers were slower than 8.",
+    "Six slots are the tested safe GPU-memory limit with the current full and shortened search workspaces; 12 slots failed allocation.",
+    "The one-day target remains unreachable without a larger exact algorithmic or systems improvement."
+  ],
+  "all_states_scales_and_streams_exact": true,
+  "independent_byte_identical_stream_pairs": 24,
+  "focused_parity_tests": "Production interpreter: 6 native tests passed. Cross-environment: 14 passed, 1 backend-specific skip, 169 subtests passed.",
+  "full_model_encoding_started": false
+}

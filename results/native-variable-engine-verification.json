@@ -1,0 +1,163 @@
+{
+  "method": "Basalt exact-order AVX2 VPAIR001 container and stq_rows_variable engine ingestion",
+  "variable_isa": "AVX2/AVX-VNNI when supported, scalar otherwise",
+  "previous_scalar_output_hashes_preserved": true,
+  "streams_verified": 12,
+  "all_engine_row_outputs_bitwise": true,
+  "all_exact_fp16_scales_match": true,
+  "malformed_cases": [
+    {
+      "case": "truncated",
+      "rejected": true,
+      "diagnostic": "terminate called after throwing an instance of 'std::runtime_error'\n  what():  invalid VPAIR001 magic"
+    },
+    {
+      "case": "trailing_byte",
+      "rejected": true,
+      "diagnostic": "terminate called after throwing an instance of 'std::runtime_error'\n  what():  invalid VPAIR001 magic"
+    },
+    {
+      "case": "bad_precision",
+      "rejected": true,
+      "diagnostic": "terminate called after throwing an instance of 'std::runtime_error'\n  what():  invalid VPAIR001 magic"
+    },
+    {
+      "case": "corrupt_scales",
+      "rejected": true,
+      "diagnostic": "terminate called after throwing an instance of 'std::runtime_error'\n  what():  invalid VPAIR001 magic"
+    },
+    {
+      "case": "bad_vpair_magic",
+      "rejected": true,
+      "diagnostic": "terminate called after throwing an instance of 'std::runtime_error'\n  what():  invalid VPAIR001 magic"
+    }
+  ],
+  "results": [
+    {
+      "index": 12051,
+      "role": "gate",
+      "stream_sha256": "623e80b8a0b6eaaa667b60d73d5e29b0686cd6fb97ca7d0255c73972abd1c177",
+      "engine_bitwise_mixed_rate_row_match": true,
+      "exact_fp16_scale_match": true,
+      "output_sha256": "7eae1de26775b067bc62791ad3c8293442e40c8a4980f9addec922efe7763e6f",
+      "workspace_bytes_median": 3436060
+    },
+    {
+      "index": 12051,
+      "role": "up",
+      "stream_sha256": "120cca9b78195a855b1417ef78f6c54dbcd29a7e930733b3440b7c0dee06c159",
+      "engine_bitwise_mixed_rate_row_match": true,
+      "exact_fp16_scale_match": true,
+      "output_sha256": "cd5073f462dc9d4e43b178daddc4262a0d0bcf9e76a2f68f93ca260a5d4bee1a",
+      "workspace_bytes_median": 3436256
+    },
+    {
+      "index": 12051,
+      "role": "down",
+      "stream_sha256": "6fc4f4307db7b97f59509bb9c4ba4348817849c9cc7b8c1c316cb2cee7fb8f34",
+      "engine_bitwise_mixed_rate_row_match": true,
+      "exact_fp16_scale_match": true,
+      "output_sha256": "126a7b0f7b44353775e253df822796f413456cf72003fe568b7e420c517b3714",
+      "workspace_bytes_median": 3413508
+    },
+    {
+      "index": 8298,
+      "role": "gate",
+      "stream_sha256": "ce798e1375bb2694488e5af0d2dbf8f6e22c5806779352689ed5f3d8044d4e44",
+      "engine_bitwise_mixed_rate_row_match": true,
+      "exact_fp16_scale_match": true,
+      "output_sha256": "0ff7ef61046cb6b4afa04121bc3aafc10518734564dfc20eba8ec1a655c55f34",
+      "workspace_bytes_median": 3435884
+    },
+    {
+      "index": 8298,
+      "role": "up",
+      "stream_sha256": "94ec7412751d5146c0cdfec6eaa514d313f72e38ca30f41842edfe6a6950491c",
+      "engine_bitwise_mixed_rate_row_match": true,
+      "exact_fp16_scale_match": true,
+      "output_sha256": "67c8f2336f61eb65294097d9878816b7a623e27a640d4afdd913f8aec6963d91",
+      "workspace_bytes_median": 3435952
+    },
+    {
+      "index": 8298,
+      "role": "down",
+      "stream_sha256": "6c4edbaf0be3ce9c72fd3e544421d6c8de03bb47404f320edf616007edb885e6",
+      "engine_bitwise_mixed_rate_row_match": true,
+      "exact_fp16_scale_match": true,
+      "output_sha256": "7231569e840b28b1b30f45912fdd3bfb7515cdf5fee54a8949d0f29c5cd15fea",
+      "workspace_bytes_median": 3413312
+    },
+    {
+      "index": 1001,
+      "role": "gate",
+      "stream_sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06",
+      "engine_bitwise_mixed_rate_row_match": true,
+      "exact_fp16_scale_match": true,
+      "output_sha256": "d9e5482ca54aa086eb713d3244ed34bf718af803bf166c75ca1f2cfad6cee93a",
+      "workspace_bytes_median": 3435704
+    },
+    {
+      "index": 1001,
+      "role": "up",
+      "stream_sha256": "2a56772813dea1179783da45e1e5cffe7642b2bab9ccd4252ee8875be8e6b81e",
+      "engine_bitwise_mixed_rate_row_match": true,
+      "exact_fp16_scale_match": true,
+      "output_sha256": "1e1d184cd81a3ef43207c287142aec2e861ccb922ff4d1ff7d77366e21f33ed1",
+      "workspace_bytes_median": 3435764
+    },
+    {
+      "index": 1001,
+      "role": "down",
+      "stream_sha256": "7e81161556a1350d796a0a8f90d730cc7cc9bfb8f167007acb1986d2e2e62787",
+      "engine_bitwise_mixed_rate_row_match": true,
+      "exact_fp16_scale_match": true,
+      "output_sha256": "83afde142f174148bb101761e2e39d726ed0d6ae615fd02595b10f894ef85085",
+      "workspace_bytes_median": 3413268
+    },
+    {
+      "index": 7003,
+      "role": "gate",
+      "stream_sha256": "9819ac212219984e29118b6f3f34839f74c1382ac12640cc0a108d451283497c",
+      "engine_bitwise_mixed_rate_row_match": true,
+      "exact_fp16_scale_match": true,
+      "output_sha256": "21053e4801b773b1e0d8686b9a24d8012e4f1aca1c057a90a1f7f14aa31a7ab1",
+      "workspace_bytes_median": 3436140
+    },
+    {
+      "index": 7003,
+      "role": "up",
+      "stream_sha256": "666bb8c1729d53ecf5d74e0bb8c678c387e3baa980ab96b664f508c42cb9f2c2",
+      "engine_bitwise_mixed_rate_row_match": true,
+      "exact_fp16_scale_match": true,
+      "output_sha256": "b4de2d8dbbbc68dedee8e9114544afd67afc8d36e0c1490f21877fe2691f1d0a",
+      "workspace_bytes_median": 3436172
+    },
+    {
+      "index": 7003,
+      "role": "down",
+      "stream_sha256": "c48e4618b828e66d61e3c598837115dfd8eb64ac7dcb6c2ce73a1ef3ef8467e4",
+      "engine_bitwise_mixed_rate_row_match": true,
+      "exact_fp16_scale_match": true,
+      "output_sha256": "ce4ede22ea2bdc8932a9d78b672527fa67f417ebf71740ebe22a680ccfa2b9d6",
+      "workspace_bytes_median": 3413652
+    }
+  ],
+  "benchmark_scope": "Engine-level standalone row API only; no full-model speed claim",
+  "integration_status": "VPAIR001 reader and per-tile selection dispatch are implemented in the additive native path; existing single-rate stq_rows and pack formats are unchanged",
+  "native_fixture_verification": {
+    "constant_rates_bitwise": 21,
+    "random_mixed_rate_seeds": 5,
+    "token_widths_per_seed": 8,
+    "q15_extremes_checked": true,
+    "token_position_independence": true,
+    "row_ranges_checked": true,
+    "native_malformed_cases_rejected": 10,
+    "invalid_token_counts_rejected": 2
+  },
+  "address_safety": {
+    "status": "passed",
+    "result": "Complete expanded native suite passed AddressSanitizer after the final dispatch rebuild"
+  },
+  "stock_pair1_parity_failures": 0,
+  "engram_and_non_routed_components_changed": false
+}

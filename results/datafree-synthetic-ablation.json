@@ -1,0 +1,543 @@
+{
+  "experiment": "synthetic-activation full/short state-selection ablation",
+  "synthetic": true,
+  "method": "Coordinate descent on exact synthetic projection-output quadratic errors; fixed rates and representations",
+  "indices": [
+    12051,
+    8298
+  ],
+  "roles": [
+    "gate",
+    "up",
+    "down"
+  ],
+  "rates": [
+    24,
+    26,
+    28,
+    30,
+    32
+  ],
+  "training_inputs": "np.random.default_rng(90210 + index).standard_normal((128,2304), dtype=np.float32)",
+  "evaluation_inputs": "np.random.default_rng(90211 + index).standard_normal((512,2304), dtype=np.float32)",
+  "evaluation_inputs_used_for_selection": false,
+  "real_text": false,
+  "measured_activations": false,
+  "router_data": false,
+  "hessian_fisher": false,
+  "end_to_end_calibration": false,
+  "production_pack": false,
+  "custom_tables_used": false,
+  "max_sweeps": 4,
+  "cuda_parity": {
+    "rate_n": 28,
+    "tile_count": 8,
+    "full_cuda_matches_cpu": true,
+    "short_cuda_matches_cpu": true,
+    "decoded_tiles_match": true,
+    "full_and_short_states_differ": true
+  },
+  "results": [
+    {
+      "index": 12051,
+      "roles": [
+        {
+          "role": "gate",
+          "baseline_stream": "results/alternative-codec-v2-combined-fixed-full-12051-gate-fixed.bin",
+          "baseline_stream_sha256": "623e80b8a0b6eaaa667b60d73d5e29b0686cd6fb97ca7d0255c73972abd1c177",
+          "selected_stream": "results/datafree-synthetic-ablation-12051-gate-fixed.bin",
+          "selected_stream_sha256": "40e602421a997a3754a7ae6beb0489abef758b75373c6439d54fcb84cd5e5d33",
+          "baseline_bytes": 2595324,
+          "selected_bytes": 2595324,
+          "byte_count_identical": true,
+          "rate_selection_identical": true,
+          "representation_flags_identical": true,
+          "scales_identical": true,
+          "independent_decode_verified": true,
+          "selected_states_verified": true,
+          "selected_public_weights_verified": true,
+          "changed_tiles": 12915,
+          "selection_history": [
+            {
+              "sweep": 1,
+              "training_sse": 56584.28853336585,
+              "training_sse_ratio_to_baseline": 0.8830838657710055,
+              "accepted_full_to_short": 8682,
+              "accepted_short_to_full": 3530
+            },
+            {
+              "sweep": 2,
+              "training_sse": 55993.71551977395,
+              "training_sse_ratio_to_baseline": 0.873867075856695,
+              "accepted_full_to_short": 1505,
+              "accepted_short_to_full": 1260
+            },
+            {
+              "sweep": 3,
+              "training_sse": 55894.34155290602,
+              "training_sse_ratio_to_baseline": 0.8723161939936671,
+              "accepted_full_to_short": 498,
+              "accepted_short_to_full": 488
+            },
+            {
+              "sweep": 4,
+              "training_sse": 55866.07632609881,
+              "training_sse_ratio_to_baseline": 0.8718750721486679,
+              "accepted_full_to_short": 213,
+              "accepted_short_to_full": 205
+            }
+          ],
+          "baseline_training_output": {
+            "relative_mse": 0.09581869842499684,
+            "cosine": 0.9508865291439563
+          },
+          "selected_training_output": {
+            "relative_mse": 0.08354193425269782,
+            "cosine": 0.9573289615585244
+          },
+          "baseline_weight": {
+            "relative_mse": 0.09527035637842968,
+            "cosine": 0.9511738258937874
+          },
+          "selected_weight": {
+            "relative_mse": 0.09586931993790729,
+            "cosine": 0.9508592205781397
+          },
+          "training_objective_nonregression": true
+        },
+        {
+          "role": "up",
+          "baseline_stream": "results/alternative-codec-v2-combined-fixed-full-12051-up-fixed.bin",
+          "baseline_stream_sha256": "120cca9b78195a855b1417ef78f6c54dbcd29a7e930733b3440b7c0dee06c159",
+          "selected_stream": "results/datafree-synthetic-ablation-12051-up-fixed.bin",
+          "selected_stream_sha256": "0929e9eee19a2ecba870f6d3ea011c5a3b6917b018ce9271f77e2d32302f213c",
+          "baseline_bytes": 2595326,
+          "selected_bytes": 2595326,
+          "byte_count_identical": true,
+          "rate_selection_identical": true,
+          "representation_flags_identical": true,
+          "scales_identical": true,
+          "independent_decode_verified": true,
+          "selected_states_verified": true,
+          "selected_public_weights_verified": true,
+          "changed_tiles": 12599,
+          "selection_history": [
+            {
+              "sweep": 1,
+              "training_sse": 59420.43040536086,
+              "training_sse_ratio_to_baseline": 0.883820821459511,
+              "accepted_full_to_short": 8877,
+              "accepted_short_to_full": 3158
+            },
+            {
+              "sweep": 2,
+              "training_sse": 58834.90028554297,
+              "training_sse_ratio_to_baseline": 0.8751116332567941,
+              "accepted_full_to_short": 1389,
+              "accepted_short_to_full": 1228
+            },
+            {
+              "sweep": 3,
+              "training_sse": 58734.15268312853,
+              "training_sse_ratio_to_baseline": 0.8736131111471667,
+              "accepted_full_to_short": 516,
+              "accepted_short_to_full": 462
+            },
+            {
+              "sweep": 4,
+              "training_sse": 58703.232033878085,
+              "training_sse_ratio_to_baseline": 0.8731531967131217,
+              "accepted_full_to_short": 208,
+              "accepted_short_to_full": 193
+            }
+          ],
+          "baseline_training_output": {
+            "relative_mse": 0.09539073187352494,
+            "cosine": 0.9511105448996408
+          },
+          "selected_training_output": {
+            "relative_mse": 0.08329072267678037,
+            "cosine": 0.9574639026609092
+          },
+          "baseline_weight": {
+            "relative_mse": 0.09533738637036418,
+            "cosine": 0.951138352029646
+          },
+          "selected_weight": {
+            "relative_mse": 0.09589615474659717,
+            "cosine": 0.9508448632306458
+          },
+          "training_objective_nonregression": true
+        },
+        {
+          "role": "down",
+          "baseline_stream": "results/alternative-codec-v2-combined-fixed-full-12051-down-fixed.bin",
+          "baseline_stream_sha256": "6fc4f4307db7b97f59509bb9c4ba4348817849c9cc7b8c1c316cb2cee7fb8f34",
+          "selected_stream": "results/datafree-synthetic-ablation-12051-down-fixed.bin",
+          "selected_stream_sha256": "0272d2e3f338fa8ba0ec45180dedb7a261575e2bbfb65ab0eb6f671f91b42ed2",
+          "baseline_bytes": 2595325,
+          "selected_bytes": 2595325,
+          "byte_count_identical": true,
+          "rate_selection_identical": true,
+          "representation_flags_identical": true,
+          "scales_identical": true,
+          "independent_decode_verified": true,
+          "selected_states_verified": true,
+          "selected_public_weights_verified": true,
+          "changed_tiles": 12901,
+          "selection_history": [
+            {
+              "sweep": 1,
+              "training_sse": 21484.74485477875,
+              "training_sse_ratio_to_baseline": 0.8249595686623175,
+              "accepted_full_to_short": 9041,
+              "accepted_short_to_full": 3208
+            },
+            {
+              "sweep": 2,
+              "training_sse": 21139.53227208835,
+              "training_sse_ratio_to_baseline": 0.8117042833313522,
+              "accepted_full_to_short": 1541,
+              "accepted_short_to_full": 1227
+            },
+            {
+              "sweep": 3,
+              "training_sse": 21083.374038543712,
+              "training_sse_ratio_to_baseline": 0.8095479499685423,
+              "accepted_full_to_short": 522,
+              "accepted_short_to_full": 475
+            },
+            {
+              "sweep": 4,
+              "training_sse": 21065.481836079853,
+              "training_sse_ratio_to_baseline": 0.8088609348921811,
+              "accepted_full_to_short": 224,
+              "accepted_short_to_full": 239
+            }
+          ],
+          "baseline_training_output": {
+            "relative_mse": 0.09572290533426835,
+            "cosine": 0.9509370762710464
+          },
+          "selected_training_output": {
+            "relative_mse": 0.07742651861242922,
+            "cosine": 0.9605354710465894
+          },
+          "baseline_weight": {
+            "relative_mse": 0.09538774449423047,
+            "cosine": 0.9511120575463013
+          },
+          "selected_weight": {
+            "relative_mse": 0.09593773077265584,
+            "cosine": 0.9508231674637144
+          },
+          "training_objective_nonregression": true
+        }
+      ],
+      "direct_evaluation": {
+        "gate": {
+          "baseline": {
+            "relative_mse": 0.0954434195343947,
+            "cosine": 0.9510826905581529
+          },
+          "synthetic_selected": {
+            "relative_mse": 0.0960560981514983,
+            "cosine": 0.9507607981059499
+          },
+          "generalizes": false,
+          "relative_mse_change": 0.006419286107858024
+        },
+        "up": {
+          "baseline": {
+            "relative_mse": 0.09542578996801988,
+            "cosine": 0.9510917024958524
+          },
+          "synthetic_selected": {
+            "relative_mse": 0.09602804374049516,
+            "cosine": 0.9507753769436094
+          },
+          "generalizes": false,
+          "relative_mse_change": 0.006311226479519982
+        },
+        "down": {
+          "baseline": {
+            "relative_mse": 0.09545162095704456,
+            "cosine": 0.9510779765741975
+          },
+          "synthetic_selected": {
+            "relative_mse": 0.09597352170153246,
+            "cosine": 0.9508038379265344
+          },
+          "generalizes": false,
+          "relative_mse_change": 0.00546769912606071
+        }
+      },
+      "full_expert_evaluation": {
+        "baseline": {
+          "relative_mse": 0.2644237121018266,
+          "cosine": 0.8576610168578801
+        },
+        "synthetic_selected": {
+          "relative_mse": 0.26566633793535493,
+          "cosine": 0.8569342749832639
+        },
+        "generalizes": false,
+        "relative_mse_change": 0.004699373681925412
+      }
+    },
+    {
+      "index": 8298,
+      "roles": [
+        {
+          "role": "gate",
+          "baseline_stream": "results/alternative-codec-v2-combined-fixed-full-8298-gate-fixed.bin",
+          "baseline_stream_sha256": "ce798e1375bb2694488e5af0d2dbf8f6e22c5806779352689ed5f3d8044d4e44",
+          "selected_stream": "results/datafree-synthetic-ablation-8298-gate-fixed.bin",
+          "selected_stream_sha256": "e41884d5eca90cac5bc9756bdefde4f0b5188331ae6a59d4c335104f9a1c9dc5",
+          "baseline_bytes": 2595324,
+          "selected_bytes": 2595324,
+          "byte_count_identical": true,
+          "rate_selection_identical": true,
+          "representation_flags_identical": true,
+          "scales_identical": true,
+          "independent_decode_verified": true,
+          "selected_states_verified": true,
+          "selected_public_weights_verified": true,
+          "changed_tiles": 12734,
+          "selection_history": [
+            {
+              "sweep": 1,
+              "training_sse": 58868.54082361632,
+              "training_sse_ratio_to_baseline": 0.8843987341851716,
+              "accepted_full_to_short": 8670,
+              "accepted_short_to_full": 3373
+            },
+            {
+              "sweep": 2,
+              "training_sse": 58269.55633918279,
+              "training_sse_ratio_to_baseline": 0.8754000209094884,
+              "accepted_full_to_short": 1478,
+              "accepted_short_to_full": 1254
+            },
+            {
+              "sweep": 3,
+              "training_sse": 58172.851740757156,
+              "training_sse_ratio_to_baseline": 0.8739472003836023,
+              "accepted_full_to_short": 493,
+              "accepted_short_to_full": 441
+            },
+            {
+              "sweep": 4,
+              "training_sse": 58146.71540858202,
+              "training_sse_ratio_to_baseline": 0.8735545468751488,
+              "accepted_full_to_short": 233,
+              "accepted_short_to_full": 174
+            }
+          ],
+          "baseline_training_output": {
+            "relative_mse": 0.09538548763493077,
+            "cosine": 0.9511123273929988
+          },
+          "selected_training_output": {
+            "relative_mse": 0.08332442667782025,
+            "cosine": 0.9574556644885538
+          },
+          "baseline_weight": {
+            "relative_mse": 0.09527857112373628,
+            "cosine": 0.9511686332162194
+          },
+          "selected_weight": {
+            "relative_mse": 0.09588191457006168,
+            "cosine": 0.9508513093423385
+          },
+          "training_objective_nonregression": true
+        },
+        {
+          "role": "up",
+          "baseline_stream": "results/alternative-codec-v2-combined-fixed-full-8298-up-fixed.bin",
+          "baseline_stream_sha256": "94ec7412751d5146c0cdfec6eaa514d313f72e38ca30f41842edfe6a6950491c",
+          "selected_stream": "results/datafree-synthetic-ablation-8298-up-fixed.bin",
+          "selected_stream_sha256": "011331f2cda4475122307c553104f37921fa7155798ddbd48617d8194c0a5f13",
+          "baseline_bytes": 2595326,
+          "selected_bytes": 2595326,
+          "byte_count_identical": true,
+          "rate_selection_identical": true,
+          "representation_flags_identical": true,
+          "scales_identical": true,
+          "independent_decode_verified": true,
+          "selected_states_verified": true,
+          "selected_public_weights_verified": true,
+          "changed_tiles": 12768,
+          "selection_history": [
+            {
+              "sweep": 1,
+              "training_sse": 60033.61619770961,
+              "training_sse_ratio_to_baseline": 0.8841463131979198,
+              "accepted_full_to_short": 9018,
+              "accepted_short_to_full": 3162
+            },
+            {
+              "sweep": 2,
+              "training_sse": 59408.39863628123,
+              "training_sse_ratio_to_baseline": 0.8749384087454708,
+              "accepted_full_to_short": 1501,
+              "accepted_short_to_full": 1208
+            },
+            {
+              "sweep": 3,
+              "training_sse": 59312.5452059226,
+              "training_sse_ratio_to_baseline": 0.8735267253849375,
+              "accepted_full_to_short": 505,
+              "accepted_short_to_full": 404
+            },
+            {
+              "sweep": 4,
+              "training_sse": 59289.29456122288,
+              "training_sse_ratio_to_baseline": 0.8731843010385008,
+              "accepted_full_to_short": 159,
+              "accepted_short_to_full": 165
+            }
+          ],
+          "baseline_training_output": {
+            "relative_mse": 0.09498783364573934,
+            "cosine": 0.9513224908910067
+          },
+          "selected_training_output": {
+            "relative_mse": 0.08294188513223817,
+            "cosine": 0.9576602728816141
+          },
+          "baseline_weight": {
+            "relative_mse": 0.09533127649110419,
+            "cosine": 0.9511409909133621
+          },
+          "selected_weight": {
+            "relative_mse": 0.09590128923097524,
+            "cosine": 0.9508412061088293
+          },
+          "training_objective_nonregression": true
+        },
+        {
+          "role": "down",
+          "baseline_stream": "results/alternative-codec-v2-combined-fixed-full-8298-down-fixed.bin",
+          "baseline_stream_sha256": "6c4edbaf0be3ce9c72fd3e544421d6c8de03bb47404f320edf616007edb885e6",
+          "selected_stream": "results/datafree-synthetic-ablation-8298-down-fixed.bin",
+          "selected_stream_sha256": "9431b1b8febff9250b02880f3e10ea7821003c08f1e8f8243cdbd3e9b484666e",
+          "baseline_bytes": 2595325,
+          "selected_bytes": 2595325,
+          "byte_count_identical": true,
+          "rate_selection_identical": true,
+          "representation_flags_identical": true,
+          "scales_identical": true,
+          "independent_decode_verified": true,
+          "selected_states_verified": true,
+          "selected_public_weights_verified": true,
+          "changed_tiles": 12638,
+          "selection_history": [
+            {
+              "sweep": 1,
+              "training_sse": 23286.266430100255,
+              "training_sse_ratio_to_baseline": 0.8327241772534696,
+              "accepted_full_to_short": 9000,
+              "accepted_short_to_full": 3000
+            },
+            {
+              "sweep": 2,
+              "training_sse": 22932.177646682452,
+              "training_sse_ratio_to_baseline": 0.8200618515117555,
+              "accepted_full_to_short": 1425,
+              "accepted_short_to_full": 1205
+            },
+            {
+              "sweep": 3,
+              "training_sse": 22875.619165135566,
+              "training_sse_ratio_to_baseline": 0.818039302506134,
+              "accepted_full_to_short": 492,
+              "accepted_short_to_full": 452
+            },
+            {
+              "sweep": 4,
+              "training_sse": 22860.915061260028,
+              "training_sse_ratio_to_baseline": 0.8175134791484583,
+              "accepted_full_to_short": 235,
+              "accepted_short_to_full": 195
+            }
+          ],
+          "baseline_training_output": {
+            "relative_mse": 0.09345694237360473,
+            "cosine": 0.9521402209521274
+          },
+          "selected_training_output": {
+            "relative_mse": 0.07640230856480419,
+            "cosine": 0.9611333950030491
+          },
+          "baseline_weight": {
+            "relative_mse": 0.09545187881736508,
+            "cosine": 0.951084113018853
+          },
+          "selected_weight": {
+            "relative_mse": 0.09598037357742488,
+            "cosine": 0.9508056019390784
+          },
+          "training_objective_nonregression": true
+        }
+      ],
+      "direct_evaluation": {
+        "gate": {
+          "baseline": {
+            "relative_mse": 0.09534480830935892,
+            "cosine": 0.9511339572809349
+          },
+          "synthetic_selected": {
+            "relative_mse": 0.09603563599547287,
+            "cosine": 0.9507705411647647
+          },
+          "generalizes": false,
+          "relative_mse_change": 0.00724557213301491
+        },
+        "up": {
+          "baseline": {
+            "relative_mse": 0.0953895576210786,
+            "cosine": 0.9511101314107189
+          },
+          "synthetic_selected": {
+            "relative_mse": 0.09602613761561299,
+            "cosine": 0.9507754156190225
+          },
+          "generalizes": false,
+          "relative_mse_change": 0.006673476745359341
+        },
+        "down": {
+          "baseline": {
+            "relative_mse": 0.09292187867577324,
+            "cosine": 0.9524247220613049
+          },
+          "synthetic_selected": {
+            "relative_mse": 0.09329354672478093,
+            "cosine": 0.9522288685502648
+          },
+          "generalizes": false,
+          "relative_mse_change": 0.003999790515477386
+        }
+      },
+      "full_expert_evaluation": {
+        "baseline": {
+          "relative_mse": 0.257336000066719,
+          "cosine": 0.861900711663707
+        },
+        "synthetic_selected": {
+          "relative_mse": 0.2591919812407977,
+          "cosine": 0.8608180781320688
+        },
+        "generalizes": false,
+        "relative_mse_change": 0.007212287334836587
+      }
+    }
+  ],
+  "limitations": [
+    "All selection and evaluation inputs are independent synthetic Gaussian matrices; this is not measured model quality.",
+    "Only same-rate full/short states vary. Held-out regression is measured, while non-regression is enforced only on training inputs."
+  ],
+  "elapsed_seconds": 337.44944384595146,
+  "baseline_streams_unchanged": true,
+  "all_selected_streams_decode_verified": true
+}

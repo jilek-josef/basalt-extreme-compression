@@ -1,0 +1,69 @@
+{
+  "index": 12051,
+  "conclusion": "genuine_realized_mse_rejection_not_byte_budget_or_serialization",
+  "leader_unchanged": "results/alternative-codec-v2-fixed-complete-summary.json",
+  "baseline": {
+    "relative_mse": 0.09527035637842969,
+    "cosine": 0.9511738434914196,
+    "bytes": 2595324
+  },
+  "attempted_candidate": {
+    "relative_mse": 0.09528963681950373,
+    "cosine": 0.9511640663757157,
+    "bytes": 2595324,
+    "rate_counts": {
+      "24": 1646,
+      "26": 11701,
+      "28": 20888,
+      "30": 10445,
+      "32": 1202,
+      "34": 198,
+      "36": 0
+    },
+    "predicted_sse_change": -0.586105087951564,
+    "realized_sse_change": 0.10114324732529667,
+    "rejection_reason": "realized_mse",
+    "decode_verified": true,
+    "stream_sha256": "6fcfa9dd2a9e6f6258ce4c32948f39f03db7e40a2b7c7abc3a0cba7d5396d7f0",
+    "independent_decode_metrics_match": true
+  },
+  "overbudget_references": [
+    {
+      "rate_n": 34,
+      "metrics": {
+        "relative_mse": 0.059759088781312336,
+        "cosine": 0.9697609361477051,
+        "sse": 313.4901464824377
+      },
+      "stream_bytes": 3143842,
+      "short_tiles": 8969,
+      "stream_sha256": "d9094778516d5be2dbf9237ef4fbee235e156c4c9da543e1d30adf53d1dbf1bd",
+      "decode_verified": true
+    },
+    {
+      "rate_n": 36,
+      "metrics": {
+        "relative_mse": 0.05034568785515644,
+        "cosine": 0.9745682555305706,
+        "sse": 264.10839559869004
+      },
+      "stream_bytes": 3328162,
+      "short_tiles": 8613,
+      "stream_sha256": "ba3a11f2dfbc48e0b02b6b5e7308efa48b7452dce21754f46b0581b93d49d99d",
+      "decode_verified": true
+    }
+  ],
+  "best_measured_overbudget_point_by_mse": {
+    "rate_n": 36,
+    "metrics": {
+      "relative_mse": 0.05034568785515644,
+      "cosine": 0.9745682555305706,
+      "sse": 264.10839559869004
+    },
+    "stream_bytes": 3328162,
+    "short_tiles": 8613,
+    "stream_sha256": "ba3a11f2dfbc48e0b02b6b5e7308efa48b7452dce21754f46b0581b93d49d99d",
+    "decode_verified": true
+  },
+  "interpretation": "The attempted stream contains 198 n=34 tiles and exactly matches the baseline byte total, but its independently decoded original-weight MSE is worse. The negative predicted score is not used as the result; the realized decoded MSE is authoritative."
+}

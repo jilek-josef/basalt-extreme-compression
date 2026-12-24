@@ -1,0 +1,42 @@
+# Local model inputs and experiment artifacts
+/models/
+/reference/
+/data/
+/release/
+/build/
+/build*/
+*.basalt
+*.bin
+*.safetensors
+*.npy
+*.npz
+*.vpair
+*.fp4ec*
+*.so
+*.dll
+*.dylib
+*.a
+*.pyc
+__pycache__/
+.venv/
+.pytest_cache/
+.zig-cache/
+zig-out/
+*.log
+*.jsonl
+*.nsys-rep
+*.ncu-rep
+
+# Credentials and machine-local configuration
+.env
+*.pem
+*.key
+id_rsa*
+.config/
+
+# Embedded checkouts and editor state
+**/.git/
+**/.gitmodules
+.DS_Store
+.vscode/
+.idea/

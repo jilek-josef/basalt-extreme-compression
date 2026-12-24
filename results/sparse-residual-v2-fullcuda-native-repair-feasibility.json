@@ -1,0 +1,86 @@
+{
+  "method": "Bit-identical heapq-compatible native repair for the full-CUDA encoder",
+  "previous_complete_result": {
+    "index": 1001,
+    "role": "gate",
+    "wall_seconds": 33.109660820045974,
+    "normalization_seconds": 1.3256353280157782,
+    "operator_cache_build_seconds": 0.9876763909705915,
+    "cached_scoring_seconds": 5.803868560004048,
+    "cached_scoring_calls": 9,
+    "scoring_workers": 8,
+    "native_packing": true,
+    "native_lagrangian": true,
+    "allocation_seconds": 10.096652725012973,
+    "native_lagrangian_seconds": 1.2871450795792043,
+    "native_pack_seconds": 0.06010865390999243,
+    "scoring_seconds_including_cache_build": 6.7915449509746395,
+    "user_cpu_seconds": 71.952085,
+    "system_cpu_seconds": 1.320479,
+    "max_rss_kib": 4261388,
+    "bit_identical_stream": true,
+    "scale_recovery_exact": true,
+    "stream_sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06",
+    "candidate_relative_mse": 0.09524371923573345,
+    "candidate_cosine": 0.9511869437144198
+  },
+  "native_repair_complete_result": {
+    "index": 1001,
+    "role": "gate",
+    "wall_seconds": 23.812709057005122,
+    "normalization_seconds": 1.328852460021153,
+    "operator_cache_build_seconds": 0.9524024520069361,
+    "cached_scoring_seconds": 5.514919575012755,
+    "cached_scoring_calls": 9,
+    "scoring_workers": 8,
+    "native_packing": true,
+    "native_lagrangian": true,
+    "allocation_seconds": 1.9147469348390587,
+    "native_lagrangian_seconds": 1.2659014895907603,
+    "native_repair_seconds": 0.5168998708832078,
+    "native_pack_seconds": 0.06066822604043409,
+    "scoring_seconds_including_cache_build": 6.467322027019691,
+    "user_cpu_seconds": 60.75527,
+    "system_cpu_seconds": 1.198067,
+    "max_rss_kib": 4257076,
+    "bit_identical_stream": true,
+    "scale_recovery_exact": true,
+    "stream_sha256": "e6db84e71734f3092b029dbdf4760c2e64ec75ed22debb358f88dad43ea6fb06",
+    "candidate_relative_mse": 0.09524371923573345,
+    "candidate_cosine": 0.9511869437144198
+  },
+  "complete_stream_matches_reference": true,
+  "native_repair_speedup": 17.042967394016344,
+  "complete_wall_speedup": 1.3904197435405155,
+  "allocation_seconds_before": 10.096652725012973,
+  "allocation_seconds_after": 1.9147469348390587,
+  "full_model_extrapolation": {
+    "relative_speedup_wall_days": 7.957143992027591,
+    "constant_measured_gate_wall_days": 6.485116105531406,
+    "direct_additional_savings_wall_days": 11.726843751448326,
+    "assumptions": {
+      "relative_speedup": "Apply the measured native-repair complete-role speedup to the previous estimate.",
+      "constant_measured_gate_wall": "Assume every role matches the measured 23.81-second gate wall time.",
+      "direct_additional_savings": "Subtract only the newly measured native-repair savings from the previous estimate."
+    }
+  },
+  "verdict": {
+    "safe_bit_identical_acceleration_available": true,
+    "full_model_encoding_started": false,
+    "feasibility": "Approximately one week of dedicated GPU encoding; no full-model run started",
+    "estimated_range_days": [
+      6.485116105531406,
+      7.957143992027591,
+      11.726843751448326
+    ],
+    "remaining_bottleneck": "Exact original-domain scoring and remaining transforms rather than Python repair",
+    "algorithm_or_allocation_decision_change": false,
+    "validated_quality_results_modified": false,
+    "peak_rss_kib": 4257076
+  },
+  "limitations": [
+    "Only the 1001 gate was timed end to end.",
+    "Full-model I/O and role variation remain excluded.",
+    "Native repair parity was established by focused tests and the complete reference stream, not by a model-wide run."
+  ]
+}

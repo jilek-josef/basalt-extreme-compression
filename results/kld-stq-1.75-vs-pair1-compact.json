@@ -1,0 +1,90 @@
+{
+  "test_a": {
+    "rows": 25600,
+    "base_ppl": 2.5967437769593293,
+    "test_ppl": 2.982641218149752,
+    "ppl_ratio": 1.1486082087167997,
+    "kld_mean": 0.20065115053654228,
+    "kld_median": 0.02219765534542302,
+    "kld_p99": 2.4665810046008607,
+    "kld_max": 7.834124606669671,
+    "top1_agreement": 0.8704296875,
+    "mean_abs_top_logp_delta": 0.2687455964460969,
+    "chunk_bootstrap_95": {
+      "chunks": 100,
+      "resamples": 2000,
+      "confidence": 0.95,
+      "kld_mean": [
+        0.18638512967850313,
+        0.215898253085566
+      ],
+      "top1_agreement": [
+        0.8589443359375,
+        0.8814863281249999
+      ],
+      "ppl_ratio": [
+        1.1326520093264234,
+        1.1653031034476502
+      ]
+    },
+    "baseline": "results/kld-native/rows.bin",
+    "test": "results/kld-stq-1.75/rows.bin"
+  },
+  "test_b": {
+    "rows": 25600,
+    "base_ppl": 2.5967437769593293,
+    "test_ppl": 2.9720913278604995,
+    "ppl_ratio": 1.1445454704586546,
+    "kld_mean": 0.2824889936958568,
+    "kld_median": 0.04389528204928282,
+    "kld_p99": 3.1171677440542145,
+    "kld_max": 11.276895966362307,
+    "top1_agreement": 0.842421875,
+    "mean_abs_top_logp_delta": 0.3546331752091646,
+    "chunk_bootstrap_95": {
+      "chunks": 100,
+      "resamples": 2000,
+      "confidence": 0.95,
+      "kld_mean": [
+        0.2643326845946276,
+        0.30175796491667
+      ],
+      "top1_agreement": [
+        0.8314833984375001,
+        0.8531650390625
+      ],
+      "ppl_ratio": [
+        1.1254559128947894,
+        1.1632887928780358
+      ]
+    },
+    "baseline": "results/kld-native/rows.bin",
+    "test": "results/kld-pair1-1.75/rows.bin"
+  },
+  "paired": {
+    "rows": 25600,
+    "test_b_minus_test_a": {
+      "kld_mean": 0.08183784315931453,
+      "top1_agreement": -0.0280078125,
+      "ppl_ratio": 0.9964629033404839
+    },
+    "top1_agreement_a_b": 0.8312109375,
+    "difference_chunk_bootstrap_95": {
+      "chunks": 100,
+      "resamples": 2000,
+      "confidence": 0.95,
+      "kld_mean": [
+        0.06969495678004972,
+        0.09552010345465328
+      ],
+      "top1_agreement": [
+        -0.0332421875,
+        -0.022889648437500007
+      ],
+      "ppl_ratio": [
+        0.9788808355192719,
+        1.0135659680030984
+      ]
+    }
+  }
+}

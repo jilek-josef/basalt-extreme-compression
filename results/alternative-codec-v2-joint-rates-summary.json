@@ -1,0 +1,26 @@
+{
+  "decision": "bounded_joint_search_no_improving_move",
+  "complete_gate_run": false,
+  "leader_unchanged": "results/alternative-codec-v2-fixed-complete-summary.json",
+  "local_search_not_global_optimality": true,
+  "experts": [
+    {
+      "index": 12051,
+      "accepted": false,
+      "relative_mse": 0.09405414196538713,
+      "cosine": 0.9518225031224108,
+      "bytes": 14001,
+      "accepted_move_count": 0,
+      "rejection_reason": "no_joint_improvement_within_budget"
+    },
+    {
+      "index": 8298,
+      "accepted": false,
+      "relative_mse": 0.091070582545944,
+      "cosine": 0.9534066294423558,
+      "bytes": 14140,
+      "accepted_move_count": 0,
+      "rejection_reason": "no_joint_improvement_within_budget"
+    }
+  ]
+}

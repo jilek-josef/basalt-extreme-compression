@@ -1,0 +1,766 @@
+{
+  "method": "Data-free full/short state selection with analytic, weight-derived, and synthetic-evaluation comparisons",
+  "indices": [
+    12051,
+    8298
+  ],
+  "rates": [
+    24,
+    26,
+    28,
+    30,
+    32
+  ],
+  "floor_rule": "max(mean_square / mean(mean_square), 0.1)",
+  "activation_calibration": false,
+  "text_calibration": false,
+  "router_calibration": false,
+  "hessian_fisher_calibration": false,
+  "end_to_end_calibration": false,
+  "custom_tables_used": false,
+  "evaluation_inputs": "np.random.default_rng(90211 + index).standard_normal((512,2304), dtype=np.float32)",
+  "verification": {
+    "variant_streams": 18,
+    "all_byte_identical": true,
+    "all_decodes_verified": true,
+    "all_scale_recovery_exact": true,
+    "all_cuda_parity": true
+  },
+  "summary": [
+    {
+      "index": 12051,
+      "full_output": {
+        "identity": {
+          "relative_mse": 0.26448690784439105,
+          "change_percent_vs_baseline": 0.02389832573177486
+        },
+        "input_diag": {
+          "relative_mse": 0.2648039735367616,
+          "change_percent_vs_baseline": 0.14380651640453213
+        },
+        "downstream": {
+          "relative_mse": 0.26439400395649865,
+          "change_percent_vs_baseline": -0.011236150724358573
+        }
+      },
+      "direct_output": {
+        "identity": {
+          "gate": -0.004535356397006307,
+          "up": -0.007658943143062924,
+          "down": 0.01897403094233141
+        },
+        "input_diag": {
+          "gate": 0.015008435123697872,
+          "up": 0.04445722178723077,
+          "down": 0.0792498936873054
+        },
+        "downstream": {
+          "gate": 0.026385251963212397,
+          "up": -0.00758091315690157,
+          "down": 0.01897403094233141
+        }
+      },
+      "mean_baseline_weight_mse": 0.09533182908100811,
+      "mean_variant_weight_mse": {
+        "identity": 0.09532108707326345,
+        "input_diag": 0.09534139359615672,
+        "downstream": 0.09532596341066747
+      },
+      "best_full_output_variant": "downstream"
+    },
+    {
+      "index": 8298,
+      "full_output": {
+        "identity": {
+          "relative_mse": 0.25740679344261613,
+          "change_percent_vs_baseline": 0.02750919704384014
+        },
+        "input_diag": {
+          "relative_mse": 0.25756803192352395,
+          "change_percent_vs_baseline": 0.09016598793976094
+        },
+        "downstream": {
+          "relative_mse": 0.2572066014719171,
+          "change_percent_vs_baseline": -0.050284803349298635
+        }
+      },
+      "direct_output": {
+        "identity": {
+          "gate": -0.025086194948842344,
+          "up": -0.034156020883546745,
+          "down": 0.014644836203214773
+        },
+        "input_diag": {
+          "gate": -0.015988243066145102,
+          "up": -0.01095895099735289,
+          "down": 0.010544694018910228
+        },
+        "downstream": {
+          "gate": -0.02199244610582296,
+          "up": -0.021934096573583695,
+          "down": 0.014644836203214773
+        }
+      },
+      "mean_baseline_weight_mse": 0.09535390881073519,
+      "mean_variant_weight_mse": {
+        "identity": 0.09534199450704985,
+        "input_diag": 0.0953628842453611,
+        "downstream": 0.09534670422935783
+      },
+      "best_full_output_variant": "downstream"
+    }
+  ],
+  "results": [
+    {
+      "index": 12051,
+      "roles": [
+        {
+          "index": 12051,
+          "role": "gate",
+          "baseline_bytes": 2595324,
+          "baseline_stream_sha256": "623e80b8a0b6eaaa667b60d73d5e29b0686cd6fb97ca7d0255c73972abd1c177",
+          "baseline_weight_metrics": {
+            "relative_mse": 0.09527035637842968,
+            "cosine": 0.9511738258937874
+          },
+          "cuda_parity": [
+            {
+              "rate_n": 24,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 26,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 28,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 30,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 32,
+              "full_short_cuda_parity": true
+            }
+          ],
+          "variants": {
+            "identity": {
+              "weight_metrics": {
+                "relative_mse": 0.0952520133520551,
+                "cosine": 0.9511834702735411
+              },
+              "bytes": 2595324,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "2d78a2c9489e1fb77949ba1c2ae1c711275da412bb4754200f27a7aabe6cb6dd",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 7304,
+              "accepted_short_to_full": 0
+            },
+            "input_diag": {
+              "weight_metrics": {
+                "relative_mse": 0.09528203798260929,
+                "cosine": 0.951167753326096
+              },
+              "bytes": 2595324,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "bce2db57cb94fbcfce4587d11064fecc0376618bfb9d0ebfd2c843dee6a3af9f",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8288,
+              "accepted_short_to_full": 0
+            },
+            "downstream": {
+              "weight_metrics": {
+                "relative_mse": 0.09525904967912384,
+                "cosine": 0.9511798308436434
+              },
+              "bytes": 2595324,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 7393,
+              "accepted_short_to_full": 0
+            }
+          }
+        },
+        {
+          "index": 12051,
+          "role": "up",
+          "baseline_bytes": 2595326,
+          "baseline_stream_sha256": "120cca9b78195a855b1417ef78f6c54dbcd29a7e930733b3440b7c0dee06c159",
+          "baseline_weight_metrics": {
+            "relative_mse": 0.09533738637036418,
+            "cosine": 0.951138352029646
+          },
+          "cuda_parity": [
+            {
+              "rate_n": 24,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 26,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 28,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 30,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 32,
+              "full_short_cuda_parity": true
+            }
+          ],
+          "variants": {
+            "identity": {
+              "weight_metrics": {
+                "relative_mse": 0.09532864052013085,
+                "cosine": 0.9511429675820937
+              },
+              "bytes": 2595326,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "618dc2e720995c528c9c3915d3f95613b5670b2d64009560a3270b6dcbccd875",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 6810,
+              "accepted_short_to_full": 0
+            },
+            "input_diag": {
+              "weight_metrics": {
+                "relative_mse": 0.09535252484858348,
+                "cosine": 0.9511304707019055
+              },
+              "bytes": 2595326,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "9bdfc70d120f53df13f623008c576e7a7c393d95db616d0b620b702096207901",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 7613,
+              "accepted_short_to_full": 0
+            },
+            "downstream": {
+              "weight_metrics": {
+                "relative_mse": 0.09533623320527417,
+                "cosine": 0.9511390019150294
+              },
+              "bytes": 2595326,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "613b3bc39e12179557bdf30330c88f0bbfeadef136c799874fea139294e1bb8e",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 6838,
+              "accepted_short_to_full": 0
+            }
+          }
+        },
+        {
+          "index": 12051,
+          "role": "down",
+          "baseline_bytes": 2595325,
+          "baseline_stream_sha256": "6fc4f4307db7b97f59509bb9c4ba4348817849c9cc7b8c1c316cb2cee7fb8f34",
+          "baseline_weight_metrics": {
+            "relative_mse": 0.09538774449423047,
+            "cosine": 0.9511120575463013
+          },
+          "cuda_parity": [
+            {
+              "rate_n": 24,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 26,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 28,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 30,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 32,
+              "full_short_cuda_parity": true
+            }
+          ],
+          "variants": {
+            "identity": {
+              "weight_metrics": {
+                "relative_mse": 0.09538260734760441,
+                "cosine": 0.9511147774515986
+              },
+              "bytes": 2595325,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "fab00b143e18718a124727e9c3079c4015c786b82b27d43e0252b83a32c94fd3",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 6709,
+              "accepted_short_to_full": 0
+            },
+            "input_diag": {
+              "weight_metrics": {
+                "relative_mse": 0.09538961795727738,
+                "cosine": 0.9511110563862523
+              },
+              "bytes": 2595325,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "e180c29a7cf8e53090085980145b33370ce87e7bdfa2b06454ee1537830b3c76",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 6981,
+              "accepted_short_to_full": 0
+            },
+            "downstream": {
+              "weight_metrics": {
+                "relative_mse": 0.09538260734760441,
+                "cosine": 0.9511147774515986
+              },
+              "bytes": 2595325,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "fab00b143e18718a124727e9c3079c4015c786b82b27d43e0252b83a32c94fd3",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 6709,
+              "accepted_short_to_full": 0
+            }
+          }
+        }
+      ],
+      "direct_output_metrics": {
+        "gate": {
+          "original": {
+            "relative_mse": 0.0,
+            "cosine": 1.0
+          },
+          "baseline": {
+            "relative_mse": 0.09544342044082799,
+            "cosine": 0.9510826900809571
+          },
+          "identity": {
+            "relative_mse": 0.0954390917415535,
+            "cosine": 0.9510849375509867
+          },
+          "input_diag": {
+            "relative_mse": 0.0954577450046647,
+            "cosine": 0.9510751039232886
+          },
+          "downstream": {
+            "relative_mse": 0.0954686034277936,
+            "cosine": 0.9510695504075709
+          }
+        },
+        "up": {
+          "original": {
+            "relative_mse": 0.0,
+            "cosine": 1.0
+          },
+          "baseline": {
+            "relative_mse": 0.0954257900554957,
+            "cosine": 0.9510917024508765
+          },
+          "identity": {
+            "relative_mse": 0.09541848144849154,
+            "cosine": 0.9510955036776747
+          },
+          "input_diag": {
+            "relative_mse": 0.09546821371062289,
+            "cosine": 0.9510694815642066
+          },
+          "downstream": {
+            "relative_mse": 0.09541855590922231,
+            "cosine": 0.9510954638093422
+          }
+        },
+        "down": {
+          "original": {
+            "relative_mse": 0.0,
+            "cosine": 1.0
+          },
+          "baseline": {
+            "relative_mse": 0.09545162116265897,
+            "cosine": 0.9510779764645374
+          },
+          "identity": {
+            "relative_mse": 0.09546973218279334,
+            "cosine": 0.9510684003880575
+          },
+          "input_diag": {
+            "relative_mse": 0.09552726647095318,
+            "cosine": 0.951038168515662
+          },
+          "downstream": {
+            "relative_mse": 0.09546973218279334,
+            "cosine": 0.9510684003880575
+          }
+        }
+      },
+      "full_expert_output_metrics": {
+        "original": {
+          "relative_mse": 0.0,
+          "cosine": 1.0
+        },
+        "baseline": {
+          "relative_mse": 0.2644237150036674,
+          "cosine": 0.8576610151609723
+        },
+        "identity": {
+          "relative_mse": 0.26448690784439105,
+          "cosine": 0.8576248611773867
+        },
+        "input_diag": {
+          "relative_mse": 0.2648039735367616,
+          "cosine": 0.8574387829971519
+        },
+        "downstream": {
+          "relative_mse": 0.26439400395649865,
+          "cosine": 0.8576788075635026
+        }
+      }
+    },
+    {
+      "index": 8298,
+      "roles": [
+        {
+          "index": 8298,
+          "role": "gate",
+          "baseline_bytes": 2595324,
+          "baseline_stream_sha256": "ce798e1375bb2694488e5af0d2dbf8f6e22c5806779352689ed5f3d8044d4e44",
+          "baseline_weight_metrics": {
+            "relative_mse": 0.09527857112373628,
+            "cosine": 0.9511686332162194
+          },
+          "cuda_parity": [
+            {
+              "rate_n": 24,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 26,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 28,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 30,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 32,
+              "full_short_cuda_parity": true
+            }
+          ],
+          "variants": {
+            "identity": {
+              "weight_metrics": {
+                "relative_mse": 0.09525602744657417,
+                "cosine": 0.9511804710882118
+              },
+              "bytes": 2595324,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "c150f2e57f40f00c407e3eb5e2db94dcc71f61e7dadbd92841d4a0aeec363b11",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 7228,
+              "accepted_short_to_full": 0
+            },
+            "input_diag": {
+              "weight_metrics": {
+                "relative_mse": 0.09528832489923834,
+                "cosine": 0.9511634638213368
+              },
+              "bytes": 2595324,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "48bbca812bc84580ff25945ced70dfd1add71f68bf5f769d4ba7a89d6ccacc14",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8187,
+              "accepted_short_to_full": 0
+            },
+            "downstream": {
+              "weight_metrics": {
+                "relative_mse": 0.09526297260008677,
+                "cosine": 0.9511768237322611
+              },
+              "bytes": 2595324,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "5e10f9ff5517826fa73e987cab66ca06b6995035f266fd7e2a773abffe2eeede",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 7321,
+              "accepted_short_to_full": 0
+            }
+          }
+        },
+        {
+          "index": 8298,
+          "role": "up",
+          "baseline_bytes": 2595326,
+          "baseline_stream_sha256": "94ec7412751d5146c0cdfec6eaa514d313f72e38ca30f41842edfe6a6950491c",
+          "baseline_weight_metrics": {
+            "relative_mse": 0.09533127649110419,
+            "cosine": 0.9511409909133621
+          },
+          "cuda_parity": [
+            {
+              "rate_n": 24,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 26,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 28,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 30,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 32,
+              "full_short_cuda_parity": true
+            }
+          ],
+          "variants": {
+            "identity": {
+              "weight_metrics": {
+                "relative_mse": 0.095323719890026,
+                "cosine": 0.9511449530537168
+              },
+              "bytes": 2595326,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "916007ef69b711d4ca2543b1391eea0f684204a70aa76571ed2ab13fc214faa6",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 6784,
+              "accepted_short_to_full": 0
+            },
+            "input_diag": {
+              "weight_metrics": {
+                "relative_mse": 0.09534698014664264,
+                "cosine": 0.9511327259944954
+              },
+              "bytes": 2595326,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "c8856ab1136b87d7a582cd80a7afe1a8542fabb13926a4795eeac3487333a5d5",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 7571,
+              "accepted_short_to_full": 0
+            },
+            "downstream": {
+              "weight_metrics": {
+                "relative_mse": 0.09533090390343735,
+                "cosine": 0.951141123740433
+              },
+              "bytes": 2595326,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "d26e344b326d6a4ae2bc911541aa7d565cb76dc5b4f0685850c0324d6aac8003",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 6906,
+              "accepted_short_to_full": 0
+            }
+          }
+        },
+        {
+          "index": 8298,
+          "role": "down",
+          "baseline_bytes": 2595325,
+          "baseline_stream_sha256": "6c4edbaf0be3ce9c72fd3e544421d6c8de03bb47404f320edf616007edb885e6",
+          "baseline_weight_metrics": {
+            "relative_mse": 0.09545187881736508,
+            "cosine": 0.951084113018853
+          },
+          "cuda_parity": [
+            {
+              "rate_n": 24,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 26,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 28,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 30,
+              "full_short_cuda_parity": true
+            },
+            {
+              "rate_n": 32,
+              "full_short_cuda_parity": true
+            }
+          ],
+          "variants": {
+            "identity": {
+              "weight_metrics": {
+                "relative_mse": 0.09544623618454938,
+                "cosine": 0.9510871004587368
+              },
+              "bytes": 2595325,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "0301fc981a7a32b7458ef13f2c0454445a74d7ecef778c54e3dc0a8defe726f8",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 6311,
+              "accepted_short_to_full": 0
+            },
+            "input_diag": {
+              "weight_metrics": {
+                "relative_mse": 0.09545334769020232,
+                "cosine": 0.951083390547307
+              },
+              "bytes": 2595325,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "439ca033408756e91403c364b9901b19e638aad8bd66ef0b4f814a502f1ddf2f",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 6589,
+              "accepted_short_to_full": 0
+            },
+            "downstream": {
+              "weight_metrics": {
+                "relative_mse": 0.09544623618454938,
+                "cosine": 0.9510871004587368
+              },
+              "bytes": 2595325,
+              "byte_identical": true,
+              "decode_verified": true,
+              "scale_recovery_exact": true,
+              "stream_sha256": "0301fc981a7a32b7458ef13f2c0454445a74d7ecef778c54e3dc0a8defe726f8",
+              "direction": "full_to_short",
+              "accepted_full_to_short": 6311,
+              "accepted_short_to_full": 0
+            }
+          }
+        }
+      ],
+      "direct_output_metrics": {
+        "gate": {
+          "original": {
+            "relative_mse": 0.0,
+            "cosine": 1.0
+          },
+          "baseline": {
+            "relative_mse": 0.09534480847541571,
+            "cosine": 0.9511339571920029
+          },
+          "identity": {
+            "relative_mse": 0.09532089009088797,
+            "cosine": 0.9511465323114193
+          },
+          "input_diag": {
+            "relative_mse": 0.09532956451568571,
+            "cosine": 0.9511419383139725
+          },
+          "downstream": {
+            "relative_mse": 0.09532383981979706,
+            "cosine": 0.9511449597057231
+          }
+        },
+        "up": {
+          "original": {
+            "relative_mse": 0.0,
+            "cosine": 1.0
+          },
+          "baseline": {
+            "relative_mse": 0.0953895575090159,
+            "cosine": 0.9511101314696118
+          },
+          "identity": {
+            "relative_mse": 0.0953569762318324,
+            "cosine": 0.9511272657467238
+          },
+          "input_diag": {
+            "relative_mse": 0.09537910381415189,
+            "cosine": 0.9511156173684238
+          },
+          "downstream": {
+            "relative_mse": 0.09536863467135076,
+            "cosine": 0.9511211414838937
+          }
+        },
+        "down": {
+          "original": {
+            "relative_mse": 0.0,
+            "cosine": 1.0
+          },
+          "baseline": {
+            "relative_mse": 0.09292187759090029,
+            "cosine": 0.9524247226213811
+          },
+          "identity": {
+            "relative_mse": 0.09293548584767043,
+            "cosine": 0.9524174467388077
+          },
+          "input_diag": {
+            "relative_mse": 0.09293167591856887,
+            "cosine": 0.9524196198071381
+          },
+          "downstream": {
+            "relative_mse": 0.09293548584767043,
+            "cosine": 0.9524174467388077
+          }
+        }
+      },
+      "full_expert_output_metrics": {
+        "original": {
+          "relative_mse": 0.0,
+          "cosine": 1.0
+        },
+        "baseline": {
+          "relative_mse": 0.25733600237465815,
+          "cosine": 0.8619007101916704
+        },
+        "identity": {
+          "relative_mse": 0.25740679344261613,
+          "cosine": 0.8618578638739044
+        },
+        "input_diag": {
+          "relative_mse": 0.25756803192352395,
+          "cosine": 0.8617604953095866
+        },
+        "downstream": {
+          "relative_mse": 0.2572066014719171,
+          "cosine": 0.8619779893942485
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Two experts with fixed synthetic evaluation inputs, not full-model or model-KLD evaluation.",
+    "Full/short rate assignment and scale payloads are preserved exactly; only same-table state choices vary.",
+    "No live activations were used for these proxy objectives."
+  ]
+}

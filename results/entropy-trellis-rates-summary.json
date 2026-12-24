@@ -1,0 +1,130 @@
+{
+  "decision": "no_complete_matrix_higher_rate_entropy_coding_is_not_competitive",
+  "target_bpw": 1.7600694444444445,
+  "unique_candidates": 44,
+  "sequential_decode_verified_candidates": 44,
+  "model_fit_indices": [
+    0,
+    1,
+    2,
+    3,
+    17,
+    33
+  ],
+  "lambda_tuning_indices": [
+    65,
+    129,
+    257,
+    513
+  ],
+  "held_out_indices": [
+    12051,
+    8298
+  ],
+  "mean_full_pin_n28_relative_mse_on_identical_blocks": 0.09629201044692544,
+  "n28_control_high_byte_lambda_zero": {
+    "effective_bpw": 1.8847041980131174,
+    "relative_mse_ratio_to_full_pin": 1.0,
+    "source": "results/entropy-trellis-screen.json"
+  },
+  "lowest_rate_candidate_beating_full_matrix_variable_rate_mse": {
+    "rate_n": 30,
+    "context_shift": 0,
+    "lambda": 0.16,
+    "payload_bytes": 47074,
+    "coded_bits_per_tile": 490.3541666666667,
+    "effective_bpw": 1.9255163724922841,
+    "mean_relative_mse": 0.08989371614188447,
+    "mean_cosine": 0.953998469438651,
+    "raw_initial_bytes": 1536,
+    "stream_header_bytes": 508,
+    "shared_frequency_bytes": 65536,
+    "sequential_decode_verified": true,
+    "source": "entropy-trellis-rates-n30-n32.json"
+  },
+  "best_measured_candidate_below_target": {
+    "rate_n": 30,
+    "context_shift": 0,
+    "lambda": 1.28,
+    "payload_bytes": 42420,
+    "coded_bits_per_tile": 441.875,
+    "effective_bpw": 1.7361446277006174,
+    "mean_relative_mse": 0.19365813802684803,
+    "mean_cosine": 0.8981317844135548,
+    "raw_initial_bytes": 1536,
+    "stream_header_bytes": 508,
+    "shared_frequency_bytes": 65536,
+    "sequential_decode_verified": true,
+    "source": "entropy-trellis-rates-n30-extended.json"
+  },
+  "all_below_target_candidates": [
+    {
+      "rate_n": 30,
+      "context_shift": 0,
+      "lambda": 1.28,
+      "payload_bytes": 42420,
+      "coded_bits_per_tile": 441.875,
+      "effective_bpw": 1.7361446277006174,
+      "mean_relative_mse": 0.19365813802684803,
+      "mean_cosine": 0.8981317844135548,
+      "raw_initial_bytes": 1536,
+      "stream_header_bytes": 508,
+      "shared_frequency_bytes": 65536,
+      "sequential_decode_verified": true,
+      "source": "entropy-trellis-rates-n30-extended.json"
+    },
+    {
+      "rate_n": 30,
+      "context_shift": 0,
+      "lambda": 2.56,
+      "payload_bytes": 41139,
+      "coded_bits_per_tile": 428.53125,
+      "effective_bpw": 1.6840206042631174,
+      "mean_relative_mse": 0.2914617535112453,
+      "mean_cosine": 0.8429141150441412,
+      "raw_initial_bytes": 1536,
+      "stream_header_bytes": 508,
+      "shared_frequency_bytes": 65536,
+      "sequential_decode_verified": true,
+      "source": "entropy-trellis-rates-n30-extended.json"
+    },
+    {
+      "rate_n": 32,
+      "context_shift": 0,
+      "lambda": 2.56,
+      "payload_bytes": 42813,
+      "coded_bits_per_tile": 445.96875,
+      "effective_bpw": 1.7521358386381174,
+      "mean_relative_mse": 0.2894031589632032,
+      "mean_cosine": 0.8439486733963498,
+      "raw_initial_bytes": 1536,
+      "stream_header_bytes": 508,
+      "shared_frequency_bytes": 65536,
+      "sequential_decode_verified": true,
+      "source": "entropy-trellis-rates-n32-extended.json"
+    }
+  ],
+  "full_matrix_variable_rate_reference": {
+    "indices": [
+      12051,
+      8298
+    ],
+    "relative_mse": [
+      0.09587635484319734,
+      0.09588575056866329
+    ],
+    "source": "results/sparse-residual-v2-summary.json"
+  },
+  "rate_accounting": "Raw 16-bit initial state per tile, 127 actual rANS payloads, 127 four-byte stream headers, additive-one-smoothed model table, usual FP16 scales and all finite-stream bytes. No ideal entropy substitution.",
+  "normalization_note": "All nominal rates use the same n=28 RMS/Hadamard normalization to isolate entropy coding; reconstruction uses the matching native n=30/32 PAIR1 table.",
+  "verification": {
+    "focused_tests": "5 passed plus 2 higher-rate subtests",
+    "sequential_decode": "Every retained candidate recovered all 128 states per tile with the raw initial state and discarded-high-bit mask.",
+    "no_shared_library_rebuild": true,
+    "no_main_script_edits": true
+  },
+  "limitations": [
+    "Two 128x128 blocks per role on two held-out experts; no complete-matrix candidate was run because measured RD was noncompetitive.",
+    "Only weight-based model fitting and lambda tuning were used. No activation, text, router, Hessian/Fisher or end-to-end calibration."
+  ]
+}

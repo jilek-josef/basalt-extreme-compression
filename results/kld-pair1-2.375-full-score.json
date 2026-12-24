@@ -1,0 +1,31 @@
+{
+  "rows": 25600,
+  "base_ppl": 2.5967437769593293,
+  "test_ppl": 2.667569468416365,
+  "ppl_ratio": 1.0272748093537243,
+  "kld_mean": 0.11096190026902834,
+  "kld_median": 0.011110336299900155,
+  "kld_p99": 1.3710719008898467,
+  "kld_max": 6.689536427329706,
+  "top1_agreement": 0.903671875,
+  "mean_abs_top_logp_delta": 0.1692479981854558,
+  "chunk_bootstrap_95": {
+    "chunks": 100,
+    "resamples": 2000,
+    "confidence": 0.95,
+    "kld_mean": [
+      0.10181104540063557,
+      0.12110557836830581
+    ],
+    "top1_agreement": [
+      0.895078125,
+      0.91234765625
+    ],
+    "ppl_ratio": [
+      1.017605436523411,
+      1.0375660818296129
+    ]
+  },
+  "baseline": "results/kld-native/rows.bin",
+  "test": "results/kld-pair1-2.375/rows.bin"
+}
