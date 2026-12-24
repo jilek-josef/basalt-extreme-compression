@@ -9,6 +9,9 @@ import os
 import subprocess
 import sys
 import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from pathlib import Path
 
 import numpy as np
@@ -40,12 +43,20 @@ _COSINE_WEIGHT = 1.0
 _SHORT_ENCODER = None
 _PAIR_TABLE = None
 _PERMUTATION = None
+_FULL_EXECUTOR = None
+_SHORT_EXECUTOR = None
+_PREFETCH_EXECUTOR = None
+_PREFETCH = None
+_OVERLAP = False
+_STRIDE = 1
+_LIMIT = EXPERT_COUNT
 
 
 def init_worker(base: str, base_offset: int, cache: str, baseline: str, baseline_offset: int,
-                cosine_weight: float) -> None:
+                cosine_weight: float, overlap: bool = False, stride: int = 1, limit: int = EXPERT_COUNT) -> None:
     global _BASE, _BASE_OFFSET, _CACHE, _BASELINE, _BASELINE_OFFSET, _COSINE_WEIGHT, _SHORT_ENCODER
-    global _PAIR_TABLE, _PERMUTATION
+    global _PAIR_TABLE, _PERMUTATION, _FULL_EXECUTOR, _SHORT_EXECUTOR, _PREFETCH_EXECUTOR, _PREFETCH, _OVERLAP
+    global _STRIDE, _LIMIT
     _BASE = Path(base)
     _BASE_OFFSET = base_offset
     _CACHE = Path(cache)
@@ -55,6 +66,16 @@ def init_worker(base: str, base_offset: int, cache: str, baseline: str, baseline
     _SHORT_ENCODER = TileEncoder(1, "cuda")
     _PAIR_TABLE = pair_decode(np.arange(65536, dtype=np.uint16), RATE_N).view("<f2").astype(np.float32)
     _PERMUTATION = tensor_core_perm()
+    for executor in (_FULL_EXECUTOR, _SHORT_EXECUTOR, _PREFETCH_EXECUTOR):
+        if executor is not None:
+            executor.shutdown(wait=True)
+    _FULL_EXECUTOR = ThreadPoolExecutor(max_workers=1) if overlap else None
+    _SHORT_EXECUTOR = ThreadPoolExecutor(max_workers=1) if overlap else None
+    _PREFETCH_EXECUTOR = ThreadPoolExecutor(max_workers=1) if overlap else None
+    _PREFETCH = None
+    _OVERLAP = overlap
+    _STRIDE = stride
+    _LIMIT = limit
 
 
 def decode_cached(states: np.ndarray) -> np.ndarray:
@@ -63,10 +84,38 @@ def decode_cached(states: np.ndarray) -> np.ndarray:
     return restored
 
 
+def full_search(role: dict) -> tuple[np.ndarray, float]:
+    started = time.monotonic()
+    states = full_cuda_encode(role["tiles"][:, tensor_core_perm()], RATE_N, 64, 1)
+    return states, time.monotonic() - started
+
+
+def short_search(role: dict) -> tuple[np.ndarray, float]:
+    started = time.monotonic()
+    packed, _ = _SHORT_ENCODER.encode(role["tiles"], RATE_N, reconstruct=False)
+    return packed, time.monotonic() - started
+
+
+def prepare_search(index: int):
+    roles = load_expert(_BASE, _BASE_OFFSET, _CACHE, index, RATE_N, True)
+    full_futures = [_FULL_EXECUTOR.submit(full_search, role) for role in roles]
+    short_futures = [_SHORT_EXECUTOR.submit(short_search, role) for role in roles]
+    return roles, full_futures, short_futures
+
+
 def encode_index(index: int) -> tuple[int, bytes, dict]:
+    global _PREFETCH
     started = time.monotonic()
     load_started = time.monotonic()
-    roles = load_expert(_BASE, _BASE_OFFSET, _CACHE, index, RATE_N, True)
+    if _OVERLAP and _PREFETCH is not None and _PREFETCH[0] == index:
+        roles, full_futures, short_futures = _PREFETCH[1].result()
+    else:
+        roles = load_expert(_BASE, _BASE_OFFSET, _CACHE, index, RATE_N, True)
+        if _OVERLAP:
+            full_futures = [_FULL_EXECUTOR.submit(full_search, role) for role in roles]
+            short_futures = [_SHORT_EXECUTOR.submit(short_search, role) for role in roles]
+    if _OVERLAP and index + _STRIDE < _LIMIT:
+        _PREFETCH = (index + _STRIDE, _PREFETCH_EXECUTOR.submit(prepare_search, index + _STRIDE))
     load_seconds = time.monotonic() - load_started
     read_started = time.monotonic()
     with _BASELINE.open("rb", buffering=0) as f:
@@ -84,11 +133,15 @@ def encode_index(index: int) -> tuple[int, bytes, dict]:
         if role["original"].shape != (cols, rows):
             raise ValueError("public matrix geometry does not match the native role")
         role_started = time.monotonic()
-        full = full_cuda_encode(role["tiles"][:, tensor_core_perm()], RATE_N, 64, 1)
-        full_seconds = time.monotonic() - role_started
-        short_started = time.monotonic()
-        short_packed, _ = _SHORT_ENCODER.encode(role["tiles"], RATE_N, reconstruct=False)
-        short_seconds = time.monotonic() - short_started
+        if _OVERLAP:
+            full, full_seconds = full_futures[role_index].result()
+            short_packed, short_seconds = short_futures[role_index].result()
+        else:
+            full = full_cuda_encode(role["tiles"][:, tensor_core_perm()], RATE_N, 64, 1)
+            full_seconds = time.monotonic() - role_started
+            short_started = time.monotonic()
+            short_packed, _ = _SHORT_ENCODER.encode(role["tiles"], RATE_N, reconstruct=False)
+            short_seconds = time.monotonic() - short_started
         short = tile_codewords(short_packed, RATE_N)
         expected_baseline = pair_major_tiles(short_packed, rows, cols).tobytes()
         role_bytes = rows * cols * RATE_N // 128
@@ -155,6 +208,86 @@ def encode_index(index: int) -> tuple[int, bytes, dict]:
     return index, blob, summary
 
 
+def worker_main(connection, base: str, base_offset: int, cache: str, baseline: str, baseline_offset: int,
+                cosine_weight: float, stride: int, limit: int) -> None:
+    try:
+        init_worker(base, base_offset, cache, baseline, baseline_offset, cosine_weight,
+                    overlap=True, stride=stride, limit=limit)
+        connection.send({"type": "ready"})
+        while True:
+            index = connection.recv()
+            if index is None:
+                break
+            _, blob, summary = encode_index(index)
+            connection.send({"type": "result", "index": index, "blob": blob, "summary": summary})
+    except (BrokenPipeError, EOFError):
+        pass
+    except BaseException:
+        try:
+            connection.send({"type": "error", "traceback": traceback.format_exc()})
+        except (BrokenPipeError, EOFError):
+            pass
+
+
+def overlapped_results(context, base: Path, base_offset: int, cache: Path, baseline: Path,
+                       baseline_offset: int, cosine_weight: float, workers: int, start: int, stop: int):
+    processes = []
+    connections = []
+    pending = {}
+    active = set()
+    next_result = start
+    try:
+        for slot in range(workers):
+            parent, child = context.Pipe(duplex=True)
+            process = context.Process(target=worker_main,
+                                      args=(child, str(base), base_offset, str(cache), str(baseline),
+                                            baseline_offset, cosine_weight, workers, stop))
+            process.start()
+            child.close()
+            processes.append(process)
+            connections.append(parent)
+        for connection in connections:
+            message = connection.recv()
+            if message["type"] == "error":
+                raise RuntimeError(message["traceback"])
+        for slot, connection in enumerate(connections):
+            index = start + slot
+            if index < stop:
+                connection.send(index)
+                active.add(connection)
+            else:
+                connection.send(None)
+        while active:
+            for connection in mp.connection.wait(active):
+                message = connection.recv()
+                if message["type"] == "error":
+                    raise RuntimeError(message["traceback"])
+                index = message["index"]
+                pending[index] = (message["blob"], message["summary"])
+                following = index + workers
+                if following < stop:
+                    connection.send(following)
+                else:
+                    connection.send(None)
+                    active.remove(connection)
+                while next_result in pending:
+                    blob, summary = pending.pop(next_result)
+                    yield next_result, blob, summary
+                    next_result += 1
+        if next_result != stop:
+            raise RuntimeError(f"worker queue ended at expert {next_result}, expected {stop}")
+    finally:
+        for connection in connections:
+            try:
+                connection.close()
+            except OSError:
+                pass
+        for process in processes:
+            if process.is_alive():
+                process.terminate()
+            process.join()
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as f:
@@ -172,12 +305,13 @@ def write_checkpoint(path: Path, document: dict) -> None:
 
 def finalize(partial: Path, output: Path, mf: ModelFile, section_digest: bytes,
              baseline: Path, baseline_sha256: str, base: Path, cosine_weight: float,
-             experts: list[dict]) -> dict:
+             experts: list[dict], overlap: bool = False) -> dict:
     metadata = json.loads(mf.read("meta"))
     stats = {
         "format": "Fixed-n28 PAIR1 full/short normalized-tile MSE/cosine selection",
         "objective": "Per-tile normalized relative MSE + cosine_weight * (1 - cosine)",
         "cosine_weight": cosine_weight,
+        "overlap": overlap,
         "rate_n": RATE_N,
         "activation_calibration": False,
         "routing_calibration": False,
@@ -297,6 +431,7 @@ def build(args: argparse.Namespace) -> dict:
         "limit": args.limit,
         "rate_n": RATE_N,
         "cosine_weight": args.cosine_weight,
+        "overlap": args.overlap,
         "baseline_sha256": baseline_sha256,
         "base": base.name,
         "baseline": baseline.name,
@@ -308,11 +443,18 @@ def build(args: argparse.Namespace) -> dict:
     write_checkpoint(args.checkpoint, document)
     context = mp.get_context("spawn")
     try:
-        with partial.open("r+b", buffering=0) as output_file, context.Pool(
-                args.workers, initializer=init_worker,
-                initargs=(str(base), base_offset, str(cache), str(baseline), expert_offset, args.cosine_weight)) as pool:
-            pending = range(next_index, args.limit)
-            results = bounded_imap(pool, encode_index, pending, args.workers)
+        with partial.open("r+b", buffering=0) as output_file, ExitStack() as stack:
+            if args.overlap:
+                results = overlapped_results(context, base, base_offset, cache, baseline, expert_offset,
+                                             args.cosine_weight, args.workers, next_index, args.limit)
+                stack.callback(results.close)
+            else:
+                pool = stack.enter_context(context.Pool(
+                    args.workers, initializer=init_worker,
+                    initargs=(str(base), base_offset, str(cache), str(baseline), expert_offset, args.cosine_weight,
+                              args.overlap)))
+                pending = range(next_index, args.limit)
+                results = bounded_imap(pool, encode_index, pending, args.workers)
             for index, blob, summary in results:
                 if index != next_index or len(blob) != BLOB_BYTES or summary["sha256"] != hashlib.sha256(blob).hexdigest():
                     raise IOError("worker result ordering, size, or hash mismatch")
@@ -340,7 +482,7 @@ def build(args: argparse.Namespace) -> dict:
             write_checkpoint(args.checkpoint, document)
             return document
         stats = finalize(partial, output, mf, digest.digest(), baseline, baseline_sha256,
-                         base, args.cosine_weight, experts)
+                         base, args.cosine_weight, experts, overlap=args.overlap)
         document.update({"status": "complete", "full_model": next_index == EXPERT_COUNT,
                          "next_index": next_index, "stats": stats,
                          "elapsed_seconds": previous_elapsed + time.monotonic() - started})
@@ -363,6 +505,7 @@ def main() -> None:
     parser.add_argument("--baseline-sha256")
     parser.add_argument("--cosine-weight", type=float, default=1.0)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--overlap", action="store_true")
     parser.add_argument("--progress", type=int, default=16)
     parser.add_argument("--limit", type=int, default=EXPERT_COUNT)
     parser.add_argument("--resume", action="store_true")

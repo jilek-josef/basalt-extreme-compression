@@ -1,0 +1,8 @@
+{
+  "index": 0,
+  "bit_identical_to_checkpoint": true,
+  "pipeline": "next-expert prefetch with overlapping full/short search",
+  "elapsed_seconds": 7.696874279063195,
+  "sha256": "8d8fdd95badb9f9ab5668dbc937d59bec8e22488c38aac7190963c5cb1beca8f",
+  "checkpoint_next_index": 3696
+}

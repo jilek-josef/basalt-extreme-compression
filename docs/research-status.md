@@ -95,7 +95,9 @@ The exact global-matrix version changed only six of 46,080 tiles relative to MSE
 | 0 | 0.096919033 → 0.096194421 | 0.950306679 → 0.950688188 |
 | 1 | 0.096926694 → 0.096188065 | 0.950302234 → 0.950690703 |
 
-The resumable copy-on-write encoder checks every baseline expert's states and scales before changing only its packed trellis payload. The first five experts passed these checks. A complete run with four CUDA workers is in progress, followed automatically by a 25,600-row native KLD/top-1/PPL comparison against the existing MSE-only PAIR1 model and matched STQ. Full-model results are pending.
+The resumable copy-on-write encoder checks every baseline expert's states and scales before changing only its packed trellis payload. The first five experts passed these checks. A complete run with two pipelined CUDA workers is in progress, followed automatically by a 25,600-row native KLD/top-1/PPL comparison against the existing MSE-only PAIR1 model and matched STQ. Full-model results are pending.
+
+The scheduler overlaps full/short GPU searches and next-expert normalization/search with current CPU selection and packing. Ordered worker results preserve the exact expert stream and checkpoint order. On a real expert, the serial and overlap streams were byte-identical, with elapsed time reduced from 9.65s to 7.29s (**1.32×**). Synthetic byte-equivalence and ordered multi-worker delivery tests pass. The first 16-expert batches, including startup, took 5.09s/expert with four workers and 3.62s/expert with two workers; two workers were retained for the full run. See the [overlap record](../results/pair1-cosine-overlap-pilot.json), [pipeline record](../results/pair1-cosine-pipeline-pilot.json), and [worker-scaling record](../results/pair1-cosine-worker-scaling.json).
 
 Academic starting points for future work include HIGGS, QTIP, TurboQuant, ECASQ, entropy-constrained vector quantization, and universal neural-network compression. The experiments here borrow their mathematical ideas without importing activation-aware outer optimization. This comparison is empirical on selected matrices, not a proof of rate-distortion optimality.
 

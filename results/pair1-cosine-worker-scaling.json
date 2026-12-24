@@ -1,0 +1,149 @@
+{
+  "method": "Fixed-n28 PAIR1 MSE/cosine full-model encoder with overlapping CPU/GPU stages",
+  "quantization_and_selection_unchanged": true,
+  "real_expert_stream_identical": true,
+  "synthetic_overlap_identical": true,
+  "ordered_worker_results_verified": true,
+  "real_expert_comparison": {
+    "index": 0,
+    "bit_identical_to_checkpoint": true,
+    "serial_seconds": 9.651553172036074,
+    "overlap_seconds": 7.292308143922128,
+    "speedup": 1.3235251420471432,
+    "results": {
+      "serial": {
+        "elapsed_seconds": 9.651553172036074,
+        "sha256": "8d8fdd95badb9f9ab5668dbc937d59bec8e22488c38aac7190963c5cb1beca8f",
+        "roles": [
+          {
+            "role": "gate",
+            "baseline_relative_mse": 0.09691718857205234,
+            "baseline_cosine": 0.9503077068202943,
+            "relative_mse": 0.09619370435005611,
+            "cosine": 0.9506885522509654,
+            "baseline_normalized_objective": 0.14639821855057897,
+            "normalized_objective": 0.1452767809407546,
+            "changed_tiles": 21685,
+            "selection_seconds": 1.00253478391096,
+            "full_search_seconds": 1.0215932140126824,
+            "short_search_seconds": 0.37277407106012106,
+            "decode_seconds": 0.3645982230082154,
+            "pack_seconds": 0.03632165398448706,
+            "role_seconds": 2.8796128790127113
+          },
+          {
+            "role": "up",
+            "baseline_relative_mse": 0.09692560837539729,
+            "baseline_cosine": 0.9503033266215016,
+            "relative_mse": 0.09619901399700061,
+            "cosine": 0.9506858585835029,
+            "baseline_normalized_objective": 0.14640131378819699,
+            "normalized_objective": 0.14527390947598146,
+            "changed_tiles": 21582,
+            "selection_seconds": 1.0068679690593854,
+            "full_search_seconds": 0.7073020400712267,
+            "short_search_seconds": 0.37235867499839514,
+            "decode_seconds": 0.3678380720084533,
+            "pack_seconds": 0.03445304709021002,
+            "role_seconds": 2.5683453760575503
+          },
+          {
+            "role": "down",
+            "baseline_relative_mse": 0.09691439227761031,
+            "baseline_cosine": 0.9503090033682972,
+            "relative_mse": 0.09619061476658068,
+            "cosine": 0.9506901540577275,
+            "baseline_normalized_objective": 0.14639461977776627,
+            "normalized_objective": 0.14526664967371958,
+            "changed_tiles": 21650,
+            "selection_seconds": 1.1321363559691235,
+            "full_search_seconds": 0.7189399440540001,
+            "short_search_seconds": 0.4056591069092974,
+            "decode_seconds": 0.4404244100442156,
+            "pack_seconds": 0.03802139300387353,
+            "role_seconds": 2.827170566073619
+          }
+        ]
+      },
+      "overlap": {
+        "elapsed_seconds": 7.292308143922128,
+        "sha256": "8d8fdd95badb9f9ab5668dbc937d59bec8e22488c38aac7190963c5cb1beca8f",
+        "roles": [
+          {
+            "role": "gate",
+            "baseline_relative_mse": 0.09691718857205234,
+            "baseline_cosine": 0.9503077068202943,
+            "relative_mse": 0.09619370435005611,
+            "cosine": 0.9506885522509654,
+            "baseline_normalized_objective": 0.14639821855057897,
+            "normalized_objective": 0.1452767809407546,
+            "changed_tiles": 21685,
+            "selection_seconds": 1.1525586990173906,
+            "full_search_seconds": 1.0688536110101268,
+            "short_search_seconds": 0.48005345300771296,
+            "decode_seconds": 0.5593244980555028,
+            "pack_seconds": 0.03897925093770027,
+            "role_seconds": 2.9420824729604647
+          },
+          {
+            "role": "up",
+            "baseline_relative_mse": 0.09692560837539729,
+            "baseline_cosine": 0.9503033266215016,
+            "relative_mse": 0.09619901399700061,
+            "cosine": 0.9506858585835029,
+            "baseline_normalized_objective": 0.14640131378819699,
+            "normalized_objective": 0.14527390947598146,
+            "changed_tiles": 21582,
+            "selection_seconds": 1.017059009987861,
+            "full_search_seconds": 0.9956655589630827,
+            "short_search_seconds": 0.6793137220665812,
+            "decode_seconds": 0.35985921102110296,
+            "pack_seconds": 0.03703810507431626,
+            "role_seconds": 1.4936894070124254
+          },
+          {
+            "role": "down",
+            "baseline_relative_mse": 0.09691439227761031,
+            "baseline_cosine": 0.9503090033682972,
+            "relative_mse": 0.09619061476658068,
+            "cosine": 0.9506901540577275,
+            "baseline_normalized_objective": 0.14639461977776627,
+            "normalized_objective": 0.14526664967371958,
+            "changed_tiles": 21650,
+            "selection_seconds": 1.0055757639929652,
+            "full_search_seconds": 0.7716122119454667,
+            "short_search_seconds": 0.4953989799832925,
+            "decode_seconds": 0.369377581984736,
+            "pack_seconds": 0.0383134389994666,
+            "role_seconds": 1.4930371940135956
+          }
+        ]
+      }
+    },
+    "checkpoint_next_index": 3616
+  },
+  "checkpoint_comparisons": [
+    {
+      "workers": 4,
+      "start_expert": 3696,
+      "end_expert": 3712,
+      "start_elapsed_seconds": 17241.17826577893,
+      "end_elapsed_seconds": 17322.594141699956,
+      "seconds_per_expert": 5.088492245064117
+    },
+    {
+      "workers": 2,
+      "start_expert": 3712,
+      "end_expert": 3728,
+      "start_elapsed_seconds": 17322.594141699956,
+      "end_elapsed_seconds": 17380.490434601903,
+      "seconds_per_expert": 3.6185183063716977
+    }
+  ],
+  "speedup_four_to_two_workers": 1.4062364244790482,
+  "selected_workers": 2,
+  "scope": "First 16-expert checkpoint after each restart; startup and checkpoint overhead included. Not a completed model-wide throughput result.",
+  "remaining_hours_at_two_worker_checkpoint": 11.691834705476552,
+  "full_model_pack_complete": false,
+  "full_model_quality_evaluated": false
+}
