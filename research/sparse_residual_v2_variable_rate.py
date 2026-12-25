@@ -156,8 +156,10 @@ def repair_selection(selection: np.ndarray, deltas: np.ndarray, rates: np.ndarra
 def optimize_selection(deltas: np.ndarray, rates: np.ndarray,
                        budget_bytes: int | None = None) -> tuple[np.ndarray, bytes, dict]:
     tile_count = len(deltas)
-    base_bytes = tile_count * 56 if budget_bytes is None else budget_bytes
-    baseline = int(np.flatnonzero(rates == 28)[0])
+    if not len(rates):
+        raise ValueError("rate alphabet must not be empty")
+    baseline = len(rates) // 2
+    base_bytes = tile_count * 2 * int(rates[baseline]) if budget_bytes is None else budget_bytes
     map_data = encode_rate_map(np.full(tile_count, baseline, dtype=np.int64), len(rates))
     best = None
     for _ in range(6):

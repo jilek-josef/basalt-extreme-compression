@@ -75,7 +75,7 @@ def region_metrics(selected: dict, public: np.ndarray) -> dict:
 
 def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool, block_count: int,
              index: int, cache_dir: Path | None = None, stream_path: Path | None = None,
-             state_refiner=None) -> dict:
+             state_refiner=None, allow_original_mse_regression: bool = False) -> dict:
     if block_count == 0:
         ids = np.arange(len(role["tiles"]), dtype=np.int64)
         selected = {"tiles": role["tiles"], "ids": ids,
@@ -252,7 +252,7 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
                                 full_tiles=tile_options[:, 0], short_tiles=tile_options[:, 1])
         states, tiles, public = refined["states"], refined["tiles"], refined["public"]
         metrics = region_metrics(selected, public)
-        if metrics["sse"] > unrefined_metrics["sse"] + 1e-12:
+        if metrics["sse"] > unrefined_metrics["sse"] + 1e-12 and not allow_original_mse_regression:
             raise AssertionError("state refinement regressed original-weight MSE")
         refinement_report = {key: value for key, value in refined.items() if key not in ("states", "tiles", "public")}
     flag_data = encode_rate_map(custom_flags, 2)

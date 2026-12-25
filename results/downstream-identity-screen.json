@@ -1,0 +1,129 @@
+{
+  "method": "Fixed-n28 full/short selection using selectable identity, diagonal, or exact 128-row Gram objectives",
+  "indices": [
+    12051,
+    8298
+  ],
+  "roles": [
+    "gate",
+    "up"
+  ],
+  "methods": [
+    "identity"
+  ],
+  "rate_n": 28,
+  "weight_only": true,
+  "activation_calibration": false,
+  "router_calibration": false,
+  "fixed_bytes_and_scales": true,
+  "complete": true,
+  "results": [
+    {
+      "index": 12051,
+      "gram_seconds": 11.484705111011863,
+      "off_diagonal_frobenius_over_diagonal_frobenius": 1.5622953358875995,
+      "roles": [
+        {
+          "role": "gate",
+          "energy": 5245.899040222168,
+          "candidates": {
+            "baseline": {
+              "relative_mse": 0.09691163422848222,
+              "cosine": 0.9503098457150588,
+              "accepted_tiles": 0,
+              "block_gram_sse": 508.49169173050853
+            },
+            "identity": {
+              "relative_mse": 0.09605922092924934,
+              "cosine": 0.9507580760570907,
+              "accepted_tiles": 8837,
+              "block_gram_sse": 503.9574952023834
+            }
+          },
+          "best_candidate": "identity",
+          "elapsed_seconds": 5.176863886998035
+        },
+        {
+          "role": "up",
+          "energy": 5508.074485778809,
+          "candidates": {
+            "baseline": {
+              "relative_mse": 0.09692035799652829,
+              "cosine": 0.9503052184088975,
+              "accepted_tiles": 0,
+              "block_gram_sse": 533.8753786817073
+            },
+            "identity": {
+              "relative_mse": 0.09610164416309312,
+              "cosine": 0.9507357062508911,
+              "accepted_tiles": 8391,
+              "block_gram_sse": 529.4371392723535
+            }
+          },
+          "best_candidate": "identity",
+          "elapsed_seconds": 4.846849581925198
+        }
+      ]
+    },
+    {
+      "index": 8298,
+      "gram_seconds": 11.418510282062925,
+      "off_diagonal_frobenius_over_diagonal_frobenius": 1.6225971774810974,
+      "roles": [
+        {
+          "role": "gate",
+          "energy": 5444.57165145874,
+          "candidates": {
+            "baseline": {
+              "relative_mse": 0.09692256543361835,
+              "cosine": 0.950304556163109,
+              "accepted_tiles": 0,
+              "block_gram_sse": 528.1471665784891
+            },
+            "identity": {
+              "relative_mse": 0.09606529599786578,
+              "cosine": 0.9507560153459479,
+              "accepted_tiles": 8970,
+              "block_gram_sse": 523.4541803122812
+            }
+          },
+          "best_candidate": "identity",
+          "elapsed_seconds": 4.941512066987343
+        },
+        {
+          "role": "up",
+          "energy": 5562.4381675720215,
+          "candidates": {
+            "baseline": {
+              "relative_mse": 0.09693371900567614,
+              "cosine": 0.950298990039433,
+              "accepted_tiles": 0,
+              "block_gram_sse": 539.4798474699197
+            },
+            "identity": {
+              "relative_mse": 0.09611400866704481,
+              "cosine": 0.9507304565124105,
+              "accepted_tiles": 8551,
+              "block_gram_sse": 534.9348996384866
+            }
+          },
+          "best_candidate": "identity",
+          "elapsed_seconds": 4.857388130971231
+        }
+      ]
+    }
+  ],
+  "elapsed_seconds": 45.42189349990804,
+  "aggregate": {
+    "baseline": {
+      "relative_mse": 0.09692222254141493,
+      "mean_role_cosine": 0.9503046525816246,
+      "block_gram_sse": 2109.9940844606244
+    },
+    "identity": {
+      "relative_mse": 0.09608548352377809,
+      "mean_role_cosine": 0.9507450635415851,
+      "block_gram_sse": 2091.783714425505
+    }
+  }
+}

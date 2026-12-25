@@ -8,15 +8,18 @@ from unittest.mock import patch
 
 import numpy as np
 
-from ae_weight_screen import inverse_regularize, reconstruction_metrics
+import alternative_codec_v2_combined as combined
+from ae_weight_screen import inverse_regularize, reconstruction_metrics, untile
 from alternative_codec_v2_combined_codec import decode_custom_stream, serialize_custom_stream
 from alternative_codec_v2_mixed_rates import fixed_codebooks
-from datafree_proxy_ablation import (RATES, build_weighted_cache, downstream_refinement, normalized_mean_square,
-                                     output_metrics, select_states, serialize_with_scale_payload, silu,
-                                     weighted_direction, weighted_score)
+from datafree_proxy_ablation import (RATES, all_weighted_deltas, apply_row_gram, build_weighted_cache,
+                                     downstream_refinement, normalized_mean_square, output_metrics, row_gram_sse,
+                                     select_states, serialize_with_scale_payload, silu, weighted_direction,
+                                     weighted_score)
 from full_pin_fast import decode_states, encode
 from path_select_fast import select_direction
 from sparse_residual_v2_fullcuda_native import NativeRoleEncoder
+from sparse_residual_v2_variable_rate import decode_rate_map, optimize_selection
 from stq import pair_decode, tensor_core_perm, tile_codewords
 from stq_datafree import TileEncoder, all_tiles, regularize
 
@@ -46,6 +49,45 @@ class DataFreeProxyTest(unittest.TestCase):
         weighted_residual = residual * np.sqrt(row_weights)[:, None] * np.sqrt(col_weights)[None, :]
         expected = float(np.sum((weighted_residual + public_delta) ** 2) - np.sum(weighted_residual ** 2))
         self.assertAlmostEqual(score, expected, delta=1e-7)
+
+    def test_all_weighted_deltas_match_dense_error(self):
+        rng = np.random.default_rng(104729)
+        residual = rng.standard_normal((128, 128))
+        baseline = rng.standard_normal((64, 256)).astype(np.float32)
+        alternatives = rng.standard_normal((3, 64, 256)).astype(np.float32)
+        suh = rng.uniform(0.5, 1.5, 128).astype(np.float16)
+        svh = rng.uniform(0.5, 1.5, 128).astype(np.float16)
+        row_weights = rng.uniform(0.5, 1.5, 128)
+        col_weights = rng.uniform(0.5, 1.5, 128)
+        cache = build_weighted_cache(suh, svh, 128, 128, row_weights, col_weights)
+        actual = all_weighted_deltas(residual, baseline, alternatives, cache, row_weights, col_weights)
+        weighted_residual = residual * np.sqrt(row_weights)[:, None] * np.sqrt(col_weights)[None, :]
+        for tile in (0, 7, 63):
+            for alternative in range(3):
+                delta = (alternatives[alternative, tile] - baseline[tile]).reshape(16, 16).astype(np.float64)
+                public_delta = cache[0]["left"][tile] @ delta @ cache[0]["right"][tile]
+                expected = float(np.sum((weighted_residual + public_delta) ** 2 - weighted_residual ** 2))
+                self.assertAlmostEqual(actual[tile, alternative], expected, delta=1e-6)
+
+    def test_row_gram_scores_match_dense_correlated_error(self):
+        rng = np.random.default_rng(13007)
+        suh = rng.uniform(0.5, 1.5, 128).astype(np.float16)
+        svh = rng.uniform(0.5, 1.5, 128).astype(np.float16)
+        cache = build_weighted_cache(suh, svh, 128, 128, None, None)
+        down = rng.standard_normal((64, 128))
+        gram = down.T @ down
+        apply_row_gram(cache, gram)
+        residual = rng.standard_normal((128, 128))
+        baseline = rng.standard_normal((64, 256)).astype(np.float32)
+        alternatives = rng.standard_normal((2, 64, 256)).astype(np.float32)
+        actual = all_weighted_deltas(residual, baseline, alternatives, cache, None)
+        for alternative in range(2):
+            delta = (alternatives[alternative, 0] - baseline[0]).reshape(16, 16).astype(np.float64)
+            public_delta = cache[0]["left"][0] @ delta @ cache[0]["right"][0]
+            expected = float(2 * np.sum((gram @ residual) * public_delta) +
+                             np.sum((gram @ public_delta) * public_delta))
+            self.assertAlmostEqual(actual[0, alternative], expected, delta=1e-6)
+        self.assertAlmostEqual(row_gram_sse(residual, cache), float(np.sum((gram @ residual) * residual)), delta=1e-6)
 
     def test_weighted_direction_uses_each_tiles_operator(self):
         rng = np.random.default_rng(12051)
@@ -202,6 +244,16 @@ class DataFreeProxyTest(unittest.TestCase):
         self.assertEqual(unguarded["weighted_sse"], 1.0)
         np.testing.assert_array_equal(unguarded["public"], candidate["public"])
 
+    def test_variable_rate_allocator_uses_supplied_center_rate(self):
+        rng = np.random.default_rng(3501)
+        deltas = rng.standard_normal((64, 5))
+        rates = np.asarray([32, 34, 36, 38, 40], dtype=np.int64)
+        selection, map_data, info = optimize_selection(deltas, rates)
+        np.testing.assert_array_equal(decode_rate_map(map_data, 64, len(rates)), selection)
+        self.assertEqual(info["sample_baseline_bytes"], 64 * 72)
+        self.assertLessEqual(info["sample_bytes"], info["sample_baseline_bytes"])
+        self.assertEqual(info["sample_bytes"], 2 * int(rates[selection].sum()) + len(map_data))
+
     def test_output_metrics_and_silu(self):
         x = np.array([-1.0, 0.0, 1.0], dtype=np.float32)
         np.testing.assert_allclose(silu(x), x / (1 + np.exp(-x)))
@@ -209,6 +261,34 @@ class DataFreeProxyTest(unittest.TestCase):
         metrics = output_metrics(reference, reference)
         self.assertEqual(metrics["relative_mse"], 0.0)
         self.assertAlmostEqual(metrics["cosine"], 1.0)
+    def test_outer_evaluator_requires_explicit_guard_free_regression_permission(self):
+        rng = np.random.default_rng(7019)
+        original = rng.standard_normal((128, 128)).astype(np.float32)
+        inner, suh, svh = regularize(original, "outer-guard-free-test")
+        role = {"role": "gate", "original": original, "tiles": all_tiles(inner),
+                "suh": suh.astype(np.float16), "svh": svh.astype(np.float16)}
+
+        def regressed_refiner(**kwargs):
+            selection = kwargs["selection"]
+            indices = np.arange(len(selection))
+            options = []
+            for state_name, tile_name in (("full_states", "full_tiles"), ("short_states", "short_tiles")):
+                states = kwargs[state_name][selection, indices]
+                tiles = kwargs[tile_name][selection, indices]
+                public = inverse_regularize(untile(tiles, 128, 128), role["suh"], role["svh"])
+                options.append({"states": states, "tiles": tiles, "public": public,
+                                "relative_mse": reconstruction_metrics(original, public)["relative_mse"]})
+            chosen = max(options, key=lambda option: option["relative_mse"])
+            chosen["direction"] = "regressed_test_candidate"
+            return chosen
+
+        arguments = (role, fixed_codebooks(RATES), 1, False, 0, 0)
+        with self.assertRaisesRegex(AssertionError, "regressed original-weight MSE"):
+            combined.evaluate(*arguments, state_refiner=regressed_refiner)
+        result = combined.evaluate(*arguments, state_refiner=regressed_refiner,
+                                   allow_original_mse_regression=True)
+        self.assertEqual(result["state_refinement"]["direction"], "regressed_test_candidate")
+
     def test_native_downstream_encoder_validates_expected_stream(self):
         rng = np.random.default_rng(12051)
         original = rng.standard_normal((128, 128)).astype(np.float32)
@@ -235,10 +315,11 @@ class DataFreeProxyTest(unittest.TestCase):
         calls = {}
 
         def fake_evaluate(role, codebooks, workers, allow_custom, block_count, index, cache_dir,
-                          stream_path, state_refiner):
+                          stream_path, state_refiner, allow_original_mse_regression=False):
             self.assertFalse(allow_custom)
             self.assertEqual(block_count, 0)
             calls["refiner"] = state_refiner
+            calls["allow_original_mse_regression"] = allow_original_mse_regression
             selected = state_refiner(role=role, selection=selection, states=short, tiles=short_tiles,
                                      full_states=full_options, short_states=short_options,
                                      full_tiles=full_tile_options, short_tiles=short_tile_options)
@@ -270,6 +351,7 @@ class DataFreeProxyTest(unittest.TestCase):
                                       expected_stream=expected_path)
             actual = stream_path.read_bytes()
         self.assertIsNotNone(calls["refiner"])
+        self.assertFalse(calls["allow_original_mse_regression"])
         self.assertTrue(document["validation_passed"])
         self.assertTrue(document["bit_identical_stream"])
         self.assertTrue(document["baseline_maps_scales_and_bytes_verified"])
@@ -299,6 +381,7 @@ class DataFreeProxyTest(unittest.TestCase):
                                       expected_stream=expected_path)
             self.assertEqual(stream_path.read_bytes(), expected_stream)
         self.assertEqual(document["downstream_guard"], "guard_free")
+        self.assertTrue(calls["allow_original_mse_regression"])
         self.assertIsNone(document["baseline_metrics"])
         self.assertTrue(document["baseline_maps_scales_and_bytes_verified"])
         self.assertFalse(guard_free_calls[0]["guard_original_mse"])
@@ -319,7 +402,7 @@ class DataFreeProxyTest(unittest.TestCase):
                                            scale_payload=scale_payload)
 
         def fake_evaluate(role, codebooks, workers, allow_custom, block_count, index, cache_dir,
-                          stream_path, state_refiner):
+                          stream_path, state_refiner, allow_original_mse_regression=False):
             self.assertIsNone(state_refiner)
             stream = serialize_custom_stream(states, selection, flags, RATES, role["suh"], role["svh"],
                                              scale_payload=role.get("scale_payload"))

@@ -76,6 +76,27 @@ def build_weighted_cache(suh: np.ndarray, svh: np.ndarray, rows: int, cols: int,
         return list(executor.map(lambda job: make_block(*job), jobs))
 
 
+def apply_row_gram(cache: list[dict], row_gram: np.ndarray) -> list[dict]:
+    for block in cache:
+        br = block["br"]
+        gram = row_gram[br:br + 128, br:br + 128]
+        left = block["left"]
+        score_left = gram @ left
+        block["score_left"] = score_left
+        block["a"] = left.transpose(0, 2, 1) @ score_left
+        block["row_gram"] = gram
+    return cache
+
+
+def row_gram_sse(residual: np.ndarray, cache: list[dict]) -> float:
+    total = 0.0
+    for block in cache:
+        br, bc = block["br"], block["bc"]
+        local = residual[br:br + 128, bc:bc + 128]
+        total += float(np.sum((block["row_gram"] @ local) * local))
+    return total
+
+
 def weighted_score(residual: np.ndarray, left: np.ndarray, right: np.ndarray,
                    a: np.ndarray, b: np.ndarray, delta: np.ndarray,
                    br: int, bc: int, row_weights: np.ndarray | None = None,
@@ -117,8 +138,8 @@ def weighted_direction(original: np.ndarray, full_states: np.ndarray, short_stat
             col = int((tile % (cols // 16)) * 16)
             delta = ((short_tiles[tile] - tiles[tile]) if start_full else
                      (full_tiles[tile] - tiles[tile])).reshape(16, 16).astype(np.float64)
-            score = weighted_score(residual, left[position], right[position], a[position], b[position],
-                                   delta, br, bc, row_weights, col_weights)
+            score = weighted_score(residual, block.get("score_left", left)[position], right[position],
+                                   a[position], b[position], delta, br, bc, row_weights, col_weights)
             if score < -1e-12:
                 states[tile] = short_states[tile] if start_full else full_states[tile]
                 tiles[tile] = short_tiles[tile] if start_full else full_tiles[tile]
@@ -139,6 +160,30 @@ def weighted_direction(original: np.ndarray, full_states: np.ndarray, short_stat
         delta = delta * np.sqrt(col_weights)[None, :]
     return {"states": states, "tiles": tiles, "public": public,
             "weighted_sse": float(np.sum(delta * delta)), "accepted": accepted}
+
+
+def all_weighted_deltas(residual: np.ndarray, baseline_tiles: np.ndarray, alternatives: np.ndarray,
+                        cache: list[dict], row_weights: np.ndarray | None,
+                        col_weights: np.ndarray | None = None) -> np.ndarray:
+    output = np.empty((len(baseline_tiles), len(alternatives)), dtype=np.float64)
+    for block in cache:
+        br, bc = block["br"], block["bc"]
+        indices = block["indices"]
+        block_residual = residual[br:br + 128, bc:bc + 128]
+        if row_weights is not None:
+            block_residual = block_residual * np.sqrt(row_weights[br:br + 128])[:, None]
+        if col_weights is not None:
+            block_residual = block_residual * np.sqrt(col_weights[bc:bc + 128])[None, :]
+        left = block.get("score_left", block["left"]).transpose(0, 2, 1)
+        right = block["right"].transpose(0, 2, 1)
+        g = left @ block_residual @ right
+        delta = (alternatives[:, indices] - baseline_tiles[indices][None, :]).transpose(1, 0, 2)
+        delta = delta.reshape(len(indices), len(alternatives), 16, 16).astype(np.float64)
+        ad = block["a"][:, None, :, :] @ delta
+        db = delta @ block["b"][:, None, :, :]
+        output[indices] = (2 * np.sum(g[:, None, :, :] * delta, axis=(2, 3)) +
+                           np.sum(ad * db, axis=(2, 3)))
+    return output
 
 
 def select_states(original: np.ndarray, full_states: np.ndarray, short_states: np.ndarray,

@@ -222,7 +222,8 @@ class NativeRoleEncoder:
         before = resource.getrusage(resource.RUSAGE_SELF)
         started = time.monotonic()
         result = combined.evaluate(role, self.codebooks, self.workers, False, 0, index, None, stream_path,
-                                   state_refiner=refiner)
+                                   state_refiner=refiner,
+                                   allow_original_mse_regression=getattr(self, "guard_free", False))
         after = resource.getrusage(resource.RUSAGE_SELF)
         wall = time.monotonic() - started
         stream = stream_path.read_bytes()
