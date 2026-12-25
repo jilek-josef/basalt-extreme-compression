@@ -1,0 +1,60 @@
+{
+  "status": "accepted_encoder_optimizations_with_exact_output_parity",
+  "quantization_rule_changed": false,
+  "accepted": {
+    "full_search_threads": 1024,
+    "short_search_threads": 512,
+    "natural_layout_input": true,
+    "shared_tile_preparation_outside_rate_loop": true,
+    "packed_four_bit_backtracking_for_two_tiles_at_rates_24_to_32": true,
+    "higher_rate_and_odd_remainder_fallbacks_preserved": true,
+    "full_1024_thread_abba_speedup_by_rate": {
+      "24": 1.0188053943894486,
+      "26": 1.0082320514513048,
+      "28": 1.00769580587208,
+      "30": 1.0057819464223954,
+      "32": 1.0025103972218803
+    },
+    "packed_backtracking_abba_speedup": {
+      "full": {"24": 1.0268018406383088, "26": 1.0231636717327306, "28": 1.0201377570927241, "30": 1.0183987153134864, "32": 1.0201211843029654},
+      "short": {"24": 1.0113094562809781, "26": 1.0127962406309816, "28": 1.0156350315485025, "30": 1.0175830792905781, "32": 1.0169285938936488}
+    },
+    "natural_layout_microbenchmark_rate_28": {
+      "legacy_median_seconds": 0.1925250960048288,
+      "natural_median_seconds": 0.08879994007293135,
+      "speedup": 2.1680768685959477
+    }
+  },
+  "rejected_at_rate_28": {
+    "four_tiles_with_global_cost_workspaces": {"full_speedup": 0.8150845825750836, "short_speedup": 0.6879117589950726, "reason": "slower despite exact parity"},
+    "cached_codebook_lookup_in_dp_loop": {"full_speedup": 0.6895150890722659, "short_speedup": 0.7114550486286247, "reason": "global table traffic cost more than inline arithmetic"},
+    "one_tile_per_block": {"full_speedup": 0.7988044855355229, "short_speedup": 0.840955124955778, "reason": "slower than two tiles"},
+    "short_search_1024_threads": {"short_speedup": 0.9771003875218965, "reason": "short search retained 512 threads"}
+  },
+  "real_full_gate": {
+    "index": 12051,
+    "role": "gate",
+    "before_natural_input_wall_seconds": 20.003023877041414,
+    "natural_input_wall_seconds": 19.227163147064857,
+    "speedup": 1.040352324679525,
+    "downstream_stream_sha256": "564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908",
+    "byte_identical": true
+  },
+  "persistent_six_role_queue": {
+    "before": {"wall_seconds": 60.3547692920547, "seconds_per_role": 10.059128215342449, "projected_days": 5.364868381515973, "mean_gpu_utilization_percent": 42.55045871559633, "effective_cpu_cores": 14.09352803394739},
+    "after": {"wall_seconds": 58.5150771769695, "seconds_per_role": 9.75251286282825, "projected_days": 5.2013401935084, "mean_gpu_utilization_percent": 43.44549763033175, "effective_cpu_cores": 14.57635496951375},
+    "wall_speedup": 1.031439625543368,
+    "all_six_streams_byte_identical_to_independent_references": true
+  },
+  "verification": {
+    "working_fullpin_tests": 5,
+    "working_stq_tests": 4,
+    "working_downstream_tests": 12,
+    "working_pack_scheduler_tests": 4,
+    "working_cuda_scorer_tests": 2,
+    "source_semantics_tests": 3,
+    "scale_heldout_tests": 1,
+    "public_relevant_tests_also_passed": true
+  },
+  "one_day_encoding_target_reached": false
+}

@@ -41,3 +41,17 @@ def encode(tiles: np.ndarray, rate_n: int, pin_pass: int = 64, workers: int = 1,
     if result:
         raise RuntimeError(f"full-pin CUDA encoder returned {result}")
     return tile_codewords(packed, rate_n)
+
+
+
+def encode_natural(tiles: np.ndarray, rate_n: int, pin_pass: int = 64, workers: int = 1) -> np.ndarray:
+    tiles = np.ascontiguousarray(tiles, dtype=np.float32)
+    if tiles.ndim != 2 or tiles.shape[1] != 256:
+        raise ValueError("expected natural-layout tiles [T,256]")
+    if not 1 <= pin_pass <= 64 or workers <= 0:
+        raise ValueError("invalid pin pass or worker count")
+    packed = np.empty((len(tiles), rate_n), dtype=np.uint16)
+    result = _library()(rate_n, tiles.ctypes.data, len(tiles), packed.ctypes.data, None, workers, pin_pass)
+    if result:
+        raise RuntimeError(f"full-pin CUDA encoder returned {result}")
+    return tile_codewords(packed, rate_n)

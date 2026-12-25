@@ -26,7 +26,7 @@ from ae_weight_screen import cache_directory, load_expert
 from fp4_entropy import EXPERTS, LAYERS, ROLES, model_header
 from pair1_cosine_gpu import select_normalized_cuda
 from pair1_cosine_objective import select_normalized_tiles
-from sparse_residual_v2_fullpin_cuda import encode as full_cuda_encode
+from sparse_residual_v2_fullpin_cuda import encode_natural as full_cuda_encode
 from sparse_residual_v2_native import pack_states
 from stq import pair_decode, tensor_core_perm, tile_codewords
 from stq_datafree import TileEncoder, pair_major_tiles
@@ -90,7 +90,7 @@ def decode_cached(states: np.ndarray) -> np.ndarray:
 
 def full_search(role: dict) -> tuple[np.ndarray, float]:
     started = time.monotonic()
-    states = full_cuda_encode(role["tiles"][:, tensor_core_perm()], RATE_N, 64, 1)
+    states = full_cuda_encode(role["tiles"], RATE_N, 64, 1)
     return states, time.monotonic() - started
 
 
@@ -141,7 +141,7 @@ def encode_index(index: int) -> tuple[int, bytes, dict]:
             full, full_seconds = full_futures[role_index].result()
             short_packed, short_seconds = short_futures[role_index].result()
         else:
-            full = full_cuda_encode(role["tiles"][:, tensor_core_perm()], RATE_N, 64, 1)
+            full = full_cuda_encode(role["tiles"], RATE_N, 64, 1)
             full_seconds = time.monotonic() - role_started
             short_started = time.monotonic()
             short_packed, _ = _SHORT_ENCODER.encode(role["tiles"], RATE_N, reconstruct=False)

@@ -20,6 +20,7 @@ from datafree_proxy_ablation import downstream_refinement
 from fp4_entropy import model_header
 from sparse_residual_v2_cached_scoring import build_operator_cache, parallel_all_exact_option_deltas
 from sparse_residual_v2_fullpin_cuda import encode as full_cuda_encode
+from sparse_residual_v2_fullpin_cuda import encode_natural as full_cuda_encode_natural
 from sparse_residual_v2_native import inverse_regularize as native_inverse_regularize
 from sparse_residual_v2_native import (lagrangian_selection, native_scoring_compatible, pack_states,
                                        parallel_score_blocks, repair_selection)
@@ -70,6 +71,12 @@ class NativeRoleEncoder:
             self.record_profile("full_cuda_search", started)
             return result
 
+        def full_encode_natural(tiles: np.ndarray, rate_n: int, pin_pass: int = 64, workers: int = 1) -> np.ndarray:
+            started = time.monotonic()
+            result = full_cuda_encode_natural(tiles, rate_n, pin_pass, workers)
+            self.record_profile("full_cuda_search", started)
+            return result
+
         def decode_cached(states: np.ndarray, rate_n: int) -> np.ndarray:
             started = time.monotonic()
             restored = np.empty((len(states), 256), dtype=np.float32)
@@ -88,6 +95,7 @@ class NativeRoleEncoder:
                 return result
 
         combined.encode = full_encode
+        combined.natural_encode = full_encode_natural
         combined.search_executor = self.search_executor
         combined.decode_states = decode_cached
         combined.TileEncoder = CudaShortEncoder

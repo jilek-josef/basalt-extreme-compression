@@ -89,7 +89,7 @@ This is a weight-derived linearized proxy. Generated inputs are used only for ev
 
 The optional CUDA encoder refinement hook reproduces the validated expert-12051 gate stream **byte-for-byte**, including its exact scale payload. A one-byte reproduction difference was traced to the zlib representation of identical FP16 scales; preserving and validating that payload resolved it. See the [integration record](results/downstream-encoder-integration-cuda.json).
 
-Full-matrix persistent encoding also reproduces all six gate/up/down streams for experts 1001 and 7003 byte-for-byte. Eight parallel downstream block workers reduced the measured full-gate encode from **22.55s to 20.00s**; sixteen workers was flat. A six-slot, six-role queue measured **10.059s/role**, **42.55% mean GPU utilization**, and **14.09 effective CPU cores**, with every stream hash exact. Its extrapolated **5.365-day** full-model encode remains above target, with full/short CUDA searches dominating the current profile. See the [persistent validation summary](results/downstream-persistent-validation-summary.json).
+Full-matrix persistent encoding reproduces all six gate/up/down streams for experts 1001 and 7003 byte-for-byte. Eight parallel downstream block workers reduced the measured full-gate encode from **22.55s to 20.00s**; natural-layout input reduced it further to **19.23s**, with the same stream hash. The six-role queue improved from **60.35s to 58.52s** after natural input, full-search thread tuning, and packed backtracking, reaching **9.7525s/role** with every stream hash exact. Mean GPU utilization was **43.45%**, with **14.58 effective CPU cores**. The extrapolated **5.20-day** full-model encode remains above target. Four-tile execution, global codebook lookups, and one-tile execution were all slower and were reverted. See the [persistent validation summary](results/downstream-persistent-validation-summary.json) and [encoder optimization summary](results/pair1-encoder-optimization-summary.json).
 
 ### Full-model MSE/cosine ablation — rejected
 
@@ -143,7 +143,7 @@ cmake --build --preset release --target vpair_rows_test stq_pair1_parity --paral
 ctest --test-dir build --output-on-failure --parallel 1 -R '^(vpair_rows_test|stq_pair1_parity)$'
 ```
 
-Run those commands in `basalt/`. The separate working-source research suite previously reported 177 passed, one skipped, and 175 subtests passed. The newer focused checks reported **12 downstream-proxy tests, 2 combined-codec tests, 4 cosine-objective tests, 4 pack/scheduler tests, and 2 CUDA-scorer tests passed** on the working source. The complete research suite has **not** been revalidated on this public snapshot: optional helper libraries and private model/stream fixtures are needed for all of its tests.
+Run those commands in `basalt/`. The separate working-source research suite previously reported 177 passed, one skipped, and 175 subtests passed. The newer focused checks reported **12 downstream-proxy, 5 full-pin CUDA, 4 STQ CPU/CUDA, 4 cosine-objective, 4 pack/scheduler, 2 CUDA-scorer, 3 source-semantics, and 1 scale-heldout tests passed** on the working source. The relevant public-snapshot checks also passed after building native helpers; the existing working-built Zig CPU library supplied the independent STQ reference. The complete research suite has **not** been revalidated on this public snapshot: optional helper libraries and private model/stream fixtures are needed for all of its tests.
 
 Core research helpers can be built with CMake:
 

@@ -6,6 +6,8 @@ import numpy as np
 
 from full_pin_fast import encode as encode_cpu
 from sparse_residual_v2_fullpin_cuda import encode as encode_cuda
+from sparse_residual_v2_fullpin_cuda import encode_natural as encode_natural_cuda
+from stq import tensor_core_perm
 
 
 class FullPinCudaTest(unittest.TestCase):
@@ -31,6 +33,16 @@ class FullPinCudaTest(unittest.TestCase):
         expected = encode_cpu(tiles, 28, 64, 4)
         actual = encode_cuda(tiles, 28, 64, 1)
         np.testing.assert_array_equal(actual, expected)
+
+    def test_natural_layout_matches_permuted_entry(self):
+        rng = np.random.default_rng(7003)
+        tiles = rng.standard_normal((1025, 256), dtype=np.float32)
+        permuted = tiles[:, tensor_core_perm()]
+        for rate in (24, 26, 28, 30, 32):
+            with self.subTest(rate=rate):
+                expected = encode_cuda(permuted, rate, 64, 1)
+                actual = encode_natural_cuda(tiles, rate, 64, 1)
+                np.testing.assert_array_equal(actual, expected)
 
     def test_reused_device_workspace_is_overwritten(self):
         rng = np.random.default_rng(1001)

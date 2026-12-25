@@ -28,6 +28,7 @@ SHARED_BYTES = 5 * 262144
 SHARED_BPW = 8 * SHARED_BYTES / (LAYERS * EXPERTS * EXPERT_WEIGHTS)
 SHARED_BYTES_PER_MATRIX = SHARED_BYTES / (LAYERS * EXPERTS)
 search_executor = None
+natural_encode = None
 
 
 def public_for_tiles(role: dict, ids: np.ndarray, restored: np.ndarray) -> np.ndarray:
@@ -90,6 +91,10 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
     rows, cols = role["original"].shape
     tile_count = len(ids)
     short_encoder = TileEncoder(workers, "cpu")
+    source_tiles = role["tiles"][ids]
+    full_function = natural_encode or encode
+    full_input = source_tiles if natural_encode is not None else source_tiles[:, PERMUTATION]
+    permuted_tiles = source_tiles[:, PERMUTATION] if allow_custom and natural_encode is not None else full_input
     state_options, tile_options = [], []
     for option, rate in enumerate(RATES):
         cache_path = (cache_dir / f"alternative_codec_v2_combined_options_{index}_{role['role']}_{rate}.npz"
@@ -104,14 +109,14 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
                 raise ValueError(f"invalid cached option shape for expert {index}, rate {rate}")
         else:
             if search_executor is not None:
-                full_future = search_executor.submit(encode, role["tiles"][ids][:, PERMUTATION], int(rate), 64, workers)
-                short_packed, _ = short_encoder.encode(role["tiles"][ids], int(rate), reconstruct=False)
+                full_future = search_executor.submit(full_function, full_input, int(rate), 64, workers)
+                short_packed, _ = short_encoder.encode(source_tiles, int(rate), reconstruct=False)
                 full_states = full_future.result()
             else:
-                full_states = encode(role["tiles"][ids][:, PERMUTATION], int(rate), 64, workers)
-                short_packed, _ = short_encoder.encode(role["tiles"][ids], int(rate), reconstruct=False)
+                full_states = full_function(full_input, int(rate), 64, workers)
+                short_packed, _ = short_encoder.encode(source_tiles, int(rate), reconstruct=False)
             short_states = tile_codewords(short_packed, int(rate))
-            custom_states = (encode_custom(role["tiles"][ids][:, PERMUTATION], int(rate),
+            custom_states = (encode_custom(permuted_tiles, int(rate),
                                            codebooks[option].astype(np.float32), 64, workers)
                              if allow_custom else full_states)
             if allow_custom:

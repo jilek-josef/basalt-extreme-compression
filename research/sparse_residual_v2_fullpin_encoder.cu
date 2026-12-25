@@ -11,7 +11,7 @@ namespace {
 
 constexpr int kStates = 65536;
 constexpr int kStride = 8192;
-constexpr int kThreads = 512;
+constexpr int kThreads = 1024;
 constexpr int kBatch = 1024;
 constexpr size_t kTwoSharedBytes = 4 * kStride * sizeof(__half) + 2 * 256 * sizeof(float) +
                                    2 * kThreads * (sizeof(float) + sizeof(int)) +
@@ -245,9 +245,12 @@ __global__ void pair1_encode_two(int n, int pin_pass, const float* input, uint16
                         }
                     }
                 }
-                for (int t = 0; t < 2; ++t) {
-                    current[t][edge] = __float2half_rn(best[t]);
-                    back_all[(size_t(tile_index + t) * 128 + pi) * kStride + edge] = uint8_t(selected[t]);
+                for (int t = 0; t < 2; ++t) current[t][edge] = __float2half_rn(best[t]);
+                if (n <= 32) {
+                    back_all[(size_t(tile_index >> 1) * 128 + pi) * kStride + edge] = uint8_t(selected[0] | (selected[1] << 4));
+                } else {
+                    for (int t = 0; t < 2; ++t)
+                        back_all[(size_t(tile_index + t) * 128 + pi) * kStride + edge] = uint8_t(selected[t]);
                 }
             }
             __syncthreads();
@@ -303,7 +306,10 @@ __global__ void pair1_encode_two(int n, int pin_pass, const float* input, uint16
                     --st;
                     const int pi = (st + roll) & 127;
                     const int sb = 16 - (((pi + 2) * n >> 3) - ((pi + 1) * n >> 3));
-                    const int cw = (int(back_all[(size_t(tile_index + t) * 128 + pi) * kStride + edge]) << sb) | edge;
+                    const int decision = n <= 32
+                        ? (back_all[(size_t(tile_index >> 1) * 128 + pi) * kStride + edge] >> (4 * t)) & 15
+                        : back_all[(size_t(tile_index + t) * 128 + pi) * kStride + edge];
+                    const int cw = (decision << sb) | edge;
                     edge = cw >> (((pi + 1) * n >> 3) - (pi * n >> 3));
                     if (pass == 1) pairs[t * 128 + pi] = uint16_t(cw);
                     else if (pi == 0) break;
