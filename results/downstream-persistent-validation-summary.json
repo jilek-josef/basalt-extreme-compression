@@ -1,0 +1,40 @@
+{
+  "complete_real_matrix": {
+    "index": 12051,
+    "role": "gate",
+    "baseline_wall_seconds": 17.474493314046413,
+    "baseline_stream_sha256": "623e80b8a0b6eaaa667b60d73d5e29b0686cd6fb97ca7d0255c73972abd1c177",
+    "variants": {
+      "serial": {"wall_seconds": 22.54974220308941, "stream_sha256": "564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908", "bit_identical_stream": true},
+      "workers_4": {"wall_seconds": 20.913120244047605, "stream_sha256": "564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908", "bit_identical_stream": true},
+      "workers_8": {"wall_seconds": 20.003023877041414, "stream_sha256": "564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908", "bit_identical_stream": true, "downstream_refinement_seconds": 3.1445650970563293},
+      "workers_16": {"wall_seconds": 20.034921073005535, "stream_sha256": "564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908", "bit_identical_stream": true, "downstream_refinement_seconds": 3.2489658650010824}
+    }
+  },
+  "queue_two_slots": {
+    "seconds_per_role": 13.415775029667808,
+    "effective_cpu_cores": 5.456506376867338,
+    "mean_gpu_utilization_percent": 31.613333333333333,
+    "sampled_peak_rss_kib": 11966748,
+    "all_six_streams_byte_identical_to_independent_references": true
+  },
+  "queue_six_slots": {
+    "seconds_per_role": 10.059128215342449,
+    "estimated_46080_role_days": 5.364868381515973,
+    "effective_cpu_cores": 14.09352803394739,
+    "mean_gpu_utilization_percent": 42.55045871559633,
+    "sampled_peak_rss_kib": 34015888,
+    "all_six_streams_byte_identical_to_independent_references": true,
+    "stream_sha256": [
+      {"index": 1001, "role": "down", "sha256": "93f255e548d210e5a0b51f145208a890436987eb1ce0d0c5f4fe86deb919edd6"},
+      {"index": 1001, "role": "gate", "sha256": "6dd270ee78cdc7293f9406ce6e1146c995fa1136f01c36769256f40607eafc8d"},
+      {"index": 1001, "role": "up", "sha256": "f50a8b6e0e2c0ac41b13fdf91238e859a5b67aab50af9a6353ccfdbc75b0fd8f"},
+      {"index": 7003, "role": "down", "sha256": "6b948a83f96269aca4df2869d23e8b57d202bc999ed24b2a041a60867b033d01"},
+      {"index": 7003, "role": "gate", "sha256": "9819ac212219984e29118b6f3f34839f74c1382ac12640cc0a108d451283497c"},
+      {"index": 7003, "role": "up", "sha256": "666bb8c1729d53ecf5d74e0bb8c678c387e3baa980ab96b664f508c42cb9f2c2"}
+    ]
+  },
+  "selected_downstream_workers": 8,
+  "selected_queue_slots_pending_kernel_optimization": 6,
+  "timing_scope": "Single-process full-gate controls and two independent six-role queue measurements; no ABBA timing claim."
+}

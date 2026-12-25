@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -90,16 +91,20 @@ def weighted_score(residual: np.ndarray, left: np.ndarray, right: np.ndarray,
 def weighted_direction(original: np.ndarray, full_states: np.ndarray, short_states: np.ndarray,
                        full_tiles: np.ndarray, short_tiles: np.ndarray, selection: np.ndarray,
                        suh: np.ndarray, svh: np.ndarray, cache: list[dict], start_full: bool,
-                       row_weights: np.ndarray | None, col_weights: np.ndarray | None) -> dict:
+                       row_weights: np.ndarray | None, col_weights: np.ndarray | None,
+                       block_workers: int = 1) -> dict:
     rows, cols = original.shape
     states = full_states.copy() if start_full else short_states.copy()
     tiles = full_tiles.copy() if start_full else short_tiles.copy()
     public = inverse_regularize(untile(tiles, rows, cols), suh, svh)
     residual = public.astype(np.float64) - original.astype(np.float64)
-    accepted = 0
-    for block in cache:
+    if block_workers < 1:
+        raise ValueError("block_workers must be positive")
+
+    def refine_block(block: dict) -> int:
         br, bc = block["br"], block["bc"]
         left, right, a, b = block["left"], block["right"], block["a"], block["b"]
+        accepted = 0
         for position, tile in enumerate(block["indices"]):
             if np.array_equal(states[tile], short_states[tile] if start_full else full_states[tile]):
                 continue
@@ -114,6 +119,13 @@ def weighted_direction(original: np.ndarray, full_states: np.ndarray, short_stat
                 tiles[tile] = short_tiles[tile] if start_full else full_tiles[tile]
                 residual[br:br + 128, bc:bc + 128] += left[position] @ delta @ right[position]
                 accepted += 1
+        return accepted
+
+    if block_workers == 1:
+        accepted = sum(refine_block(block) for block in cache)
+    else:
+        with ThreadPoolExecutor(max_workers=block_workers) as executor:
+            accepted = sum(executor.map(refine_block, cache))
     public = inverse_regularize(untile(tiles, rows, cols), suh, svh)
     delta = public.astype(np.float64) - original.astype(np.float64)
     if row_weights is not None:
@@ -128,9 +140,10 @@ def select_states(original: np.ndarray, full_states: np.ndarray, short_states: n
                   full_tiles: np.ndarray, short_tiles: np.ndarray, selection: np.ndarray,
                   suh: np.ndarray, svh: np.ndarray, cache: list[dict],
                   row_weights: np.ndarray | None, col_weights: np.ndarray | None,
-                  baseline_states: np.ndarray | None = None, baseline_tiles: np.ndarray | None = None) -> dict:
+                  baseline_states: np.ndarray | None = None, baseline_tiles: np.ndarray | None = None,
+                  block_workers: int = 1) -> dict:
     forward = weighted_direction(original, full_states, short_states, full_tiles, short_tiles,
-                                 selection, suh, svh, cache, True, row_weights, col_weights)
+                                 selection, suh, svh, cache, True, row_weights, col_weights, block_workers)
     chosen = forward
     chosen["direction"] = "full_to_short"
     chosen["accepted_full_to_short"] = forward["accepted"]
@@ -157,14 +170,14 @@ def select_states(original: np.ndarray, full_states: np.ndarray, short_states: n
 def downstream_refinement(role: dict, selection: np.ndarray, states: np.ndarray, tiles: np.ndarray,
                           full_states: np.ndarray, short_states: np.ndarray,
                           full_tiles: np.ndarray, short_tiles: np.ndarray,
-                          down_original: np.ndarray | None) -> dict:
+                          down_original: np.ndarray | None, block_workers: int = 1) -> dict:
     tile_indices = np.arange(len(selection))
     row_weights = normalized_mean_square(down_original, axis=0) if role["role"] in ("gate", "up") else None
     cache = build_weighted_cache(role["suh"], role["svh"], *role["original"].shape, row_weights, None)
     return select_states(role["original"], full_states[selection, tile_indices],
                          short_states[selection, tile_indices], full_tiles[selection, tile_indices],
                          short_tiles[selection, tile_indices], selection, role["suh"], role["svh"], cache,
-                         row_weights, None, states, tiles)
+                         row_weights, None, states, tiles, block_workers=block_workers)
 
 
 def output_metrics(reference: np.ndarray, restored: np.ndarray) -> dict:

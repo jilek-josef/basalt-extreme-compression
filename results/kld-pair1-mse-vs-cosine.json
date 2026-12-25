@@ -1,0 +1,63 @@
+{
+  "test_a": {
+    "rows": 25600,
+    "base_ppl": 2.5967437769593293,
+    "test_ppl": 2.9720913278604995,
+    "ppl_ratio": 1.1445454704586546,
+    "kld_mean": 0.2824889936958568,
+    "kld_median": 0.04389528204928282,
+    "kld_p99": 3.1171677440542145,
+    "kld_max": 11.276895966362307,
+    "top1_agreement": 0.842421875,
+    "mean_abs_top_logp_delta": 0.3546331752091646,
+    "chunk_bootstrap_95": {
+      "chunks": 100,
+      "resamples": 2000,
+      "confidence": 0.95,
+      "kld_mean": [0.2643326845946276, 0.30175796491667],
+      "top1_agreement": [0.8314833984375001, 0.8531650390625],
+      "ppl_ratio": [1.1254559128947894, 1.1632887928780358]
+    },
+    "baseline": "results/kld-native/rows.bin",
+    "test": "results/kld-pair1-1.75/rows.bin"
+  },
+  "test_b": {
+    "rows": 25600,
+    "base_ppl": 2.5967437769593293,
+    "test_ppl": 3.0001795121437467,
+    "ppl_ratio": 1.1553621650176138,
+    "kld_mean": 0.2837208484272782,
+    "kld_median": 0.0434942222723244,
+    "kld_p99": 3.1089353124696215,
+    "kld_max": 11.254752850861825,
+    "top1_agreement": 0.8419921875,
+    "mean_abs_top_logp_delta": 0.35538869358599184,
+    "chunk_bootstrap_95": {
+      "chunks": 100,
+      "resamples": 2000,
+      "confidence": 0.95,
+      "kld_mean": [0.2657391755673835, 0.30137914437619595],
+      "top1_agreement": [0.8309375, 0.852890625],
+      "ppl_ratio": [1.1346015306283452, 1.1750590143623665]
+    },
+    "baseline": "results/kld-native/rows.bin",
+    "test": "results/kld-pair1-mse-cosine/rows.bin"
+  },
+  "paired": {
+    "rows": 25600,
+    "test_b_minus_test_a": {
+      "kld_mean": 0.0012318547314213316,
+      "top1_agreement": -0.0004296875,
+      "ppl_ratio": 1.0094506464252788
+    },
+    "top1_agreement_a_b": 0.8926171875,
+    "difference_chunk_bootstrap_95": {
+      "chunks": 100,
+      "resamples": 2000,
+      "confidence": 0.95,
+      "kld_mean": [-0.0036784390650883275, 0.006026440809302593],
+      "top1_agreement": [-0.0036328125, 0.00296875],
+      "ppl_ratio": [1.0016313254164337, 1.0178792186207621]
+    }
+  }
+}

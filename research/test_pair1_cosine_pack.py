@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import multiprocessing as mp
 import tempfile
 import unittest
@@ -9,6 +11,7 @@ from unittest.mock import patch
 import numpy as np
 
 import pair1_cosine_pack as pack
+from model_file import ModelWriter
 from quad_trellis import pack_states as reference_pack_states
 from stq_datafree import all_tiles, pair_major_tiles, regularize
 
@@ -75,6 +78,29 @@ class Pair1CosinePackTest(unittest.TestCase):
                                               0, 1.0, 3, 0, 10))
         self.assertEqual([row[0] for row in rows], list(range(10)))
         self.assertEqual([row[1] for row in rows], [bytes([index]) for index in range(10)])
+
+    def test_finalize_rewinds_before_reading_header(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            partial = root / "candidate.basalt.partial"
+            output = root / "candidate.basalt"
+            writer = ModelWriter(str(partial))
+            writer.add_bytes("experts", b"complete expert payload")
+            writer.add_bytes("meta", b'{"name":"baseline"}' + b" " * 4096)
+            writer.close()
+            mf = pack.ModelFile(str(partial))
+            experts = [{"relative_mse": 0.1, "baseline_relative_mse": 0.2,
+                        "mean_role_cosine": 0.9, "baseline_mean_role_cosine": 0.8,
+                        "changed_tiles": 12}]
+            stats = pack.finalize(partial, output, mf, hashlib.sha256(b"complete expert payload").digest(),
+                                  root / "baseline.basalt", "baseline-hash", root / "base.basalt", 1.0, experts)
+            packed = pack.ModelFile(str(output))
+            self.assertTrue(packed.verify("experts"))
+            self.assertTrue(packed.verify("meta"))
+            metadata = json.loads(packed.read("meta"))
+            self.assertEqual(metadata["name"], "candidate")
+            self.assertEqual(metadata["stq_datafree"]["changed_tiles"], 12)
+            self.assertEqual(stats["file_bytes"], output.stat().st_size)
 
 
 if __name__ == "__main__":

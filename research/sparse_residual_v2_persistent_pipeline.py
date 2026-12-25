@@ -44,12 +44,13 @@ class RamMonitor:
 
 
 def worker_main(slot: int, connection, workers: int, scoring_workers: int, transform_workers: int, run_name: str,
-                downstream: bool = False) -> None:
+                downstream: bool = False, downstream_workers: int = 8) -> None:
     started = time.monotonic()
     try:
         from sparse_residual_v2_fullcuda_native import NativeRoleEncoder
 
-        with NativeRoleEncoder(workers, scoring_workers, transform_workers, downstream=downstream) as encoder:
+        with NativeRoleEncoder(workers, scoring_workers, transform_workers, downstream=downstream,
+                               downstream_workers=downstream_workers) as encoder:
             connection.send({"type": "ready", "slot": slot, "startup_seconds": time.monotonic() - started})
             while True:
                 job = connection.recv()
@@ -59,14 +60,17 @@ def worker_main(slot: int, connection, workers: int, scoring_workers: int, trans
                 output = ROOT / "results" / f"sparse-residual-v2-persistent-{run_name}-{index}-{role}.json"
                 stream = ROOT / "results" / f"sparse-residual-v2-persistent-{run_name}-{index}-{role}-fixed.bin"
                 reference = ROOT / "results" / f"sparse-residual-v2-scale-{index}-{role}-fixed.bin"
-                result = encoder.encode(index, role, reference, output, stream)
+                expected = ROOT / "results" / f"datafree-downstream-heldout-{index}-{index}-{role}-downstream-fixed.bin"
+                result = encoder.encode(index, role, reference, output, stream,
+                                        expected_stream=expected if downstream and expected.exists() else None)
                 connection.send({"type": "result", "slot": slot, "job": job, "metrics": result})
     except Exception:
         connection.send({"type": "error", "slot": slot, "traceback": traceback.format_exc()})
 
 
 def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_workers: int,
-              output: Path, transform_workers: int = 4, downstream: bool = False) -> dict:
+              output: Path, transform_workers: int = 4, downstream: bool = False,
+              downstream_workers: int = 8) -> dict:
     if queue_size not in (2, 4, 6) or slots < 1 or slots > queue_size:
         raise ValueError("queue size must be 2, 4 or 6 and slots must be in 1..queue_size")
     context = mp.get_context("spawn")
@@ -80,7 +84,8 @@ def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_
         for slot in range(slots):
             parent, child = context.Pipe(duplex=True)
             process = context.Process(target=worker_main,
-                                      args=(slot, child, workers, scoring_workers, transform_workers, run_name, downstream))
+                                      args=(slot, child, workers, scoring_workers, transform_workers, run_name,
+                                            downstream, downstream_workers))
             process.start()
             child.close()
             processes.append(process)
@@ -174,6 +179,7 @@ def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_
             "all_validation_passed": True,
             "all_bit_identical_streams": all(row["bit_identical_stream"] is True for row in rows),
             "downstream": downstream,
+            "downstream_workers": downstream_workers,
             "roles": rows,
             "full_model_encoding_started": False,
         }
@@ -259,6 +265,7 @@ def main() -> None:
     parser.add_argument("--scoring-workers", type=int, default=8)
     parser.add_argument("--transform-workers", type=int, default=4)
     parser.add_argument("--downstream", action="store_true")
+    parser.add_argument("--downstream-workers", type=int, default=8)
     parser.add_argument("--output", type=Path, default=ROOT / "results" / "sparse-residual-v2-persistent-pipeline.json")
     args = parser.parse_args()
     if args.suite:
@@ -266,7 +273,7 @@ def main() -> None:
     else:
         output = args.output.with_name(f"sparse-residual-v2-persistent-{args.run_name}.json")
         run_queue(args.queue_size, args.slots, args.run_name, args.workers, args.scoring_workers, output,
-                  args.transform_workers, downstream=args.downstream)
+                  args.transform_workers, downstream=args.downstream, downstream_workers=args.downstream_workers)
 
 
 if __name__ == "__main__":

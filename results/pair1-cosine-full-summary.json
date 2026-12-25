@@ -1,0 +1,61 @@
+{
+  "status": "rejected_full_model_ablation",
+  "model": "DeepSeek-V4.1-Flash-1214-PAIR1-MSE-COS-1.75.basalt",
+  "experts": 15360,
+  "quality_rows": 25600,
+  "quality_rows_sha256": "2461aaadd5aa6751728c9f19b8fc1f869280c8ea4af0daa3b32ac25a8b9e41f3",
+  "file_bytes": 341570805712,
+  "file_sha256": "ad1a1b0a5e30d38ca697d0f7da6e71f3467fccfec7416deea4de852b23acbfa2",
+  "cosine_weight": 1.0,
+  "activation_or_text_calibration": false,
+  "uniform_expert_rule": true,
+  "engram_changed": false,
+  "weight_metrics": {
+    "baseline_relative_mse": 0.09695046091134835,
+    "candidate_relative_mse": 0.09622030259280988,
+    "baseline_mean_role_cosine": 0.9502926035637235,
+    "candidate_mean_role_cosine": 0.9506770895582556,
+    "experts_with_improved_mse": 15360,
+    "roles_with_improved_mse_per_role": {
+      "gate": 15360,
+      "up": 15360,
+      "down": 15360
+    },
+    "changed_tiles": 1001144958
+  },
+  "token_metrics": {
+    "mse_only": {
+      "kld_mean": 0.2824889936958568,
+      "top1_agreement": 0.842421875,
+      "ppl_ratio": 1.1445454704586546
+    },
+    "mse_cosine": {
+      "kld_mean": 0.2837208484272782,
+      "top1_agreement": 0.8419921875,
+      "ppl_ratio": 1.1553621650176138
+    },
+    "paired_mse_cosine_minus_mse_only": {
+      "kld_mean": 0.0012318547314213316,
+      "top1_agreement": -0.0004296875,
+      "ppl_ratio": 1.0094506464252788
+    },
+    "paired_difference_chunk_bootstrap_95": {
+      "kld_mean": [-0.0036784390650883275, 0.006026440809302593],
+      "top1_agreement": [-0.0036328125, 0.00296875],
+      "ppl_ratio": [1.0016313254164337, 1.0178792186207621]
+    }
+  },
+  "memory": {
+    "engine_rss_bytes": 119788691456,
+    "engine_rss_gib_rounded": 111.55,
+    "engine_gpu_memory_mib": 30002,
+    "ssd_spill_experts": 0,
+    "ssd_spill_gib": 0.0,
+    "file_backed_experts_per_layer": 0
+  },
+  "decision": "Rejected for MORAX: both KLD and top-1 agreement were required to improve over MSE-only PAIR1; neither improved.",
+  "evidence": [
+    "results/kld-pair1-mse-vs-cosine.json",
+    "results/kld-stq-vs-pair1-mse-cosine.json"
+  ]
+}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 from unittest.mock import patch
 
@@ -251,6 +252,76 @@ class DataFreeProxyTest(unittest.TestCase):
         self.assertTrue(document["baseline_maps_scales_and_bytes_verified"])
         self.assertTrue(document["scale_payload_preserved"])
         self.assertEqual(actual, expected_stream)
+
+    def test_native_baseline_encoder_preserves_reference_scale_payload(self):
+        rng = np.random.default_rng(12051)
+        original = rng.standard_normal((128, 128)).astype(np.float32)
+        inner, suh, svh = regularize(original, "native-baseline-test")
+        role = {"role": "gate", "original": original, "tiles": all_tiles(inner),
+                "suh": suh.astype(np.float16), "svh": svh.astype(np.float16)}
+        states = rng.integers(0, 65536, (64, 128), dtype=np.uint16)
+        selection = np.full(64, 2, dtype=np.int64)
+        flags = np.zeros(64, dtype=np.int64)
+        scale_data = role["suh"].astype("<f2").tobytes() + role["svh"].astype("<f2").tobytes()
+        scale_payload = zlib.compress(scale_data, 0)
+        baseline = serialize_custom_stream(states, selection, flags, RATES, role["suh"], role["svh"],
+                                           scale_payload=scale_payload)
+
+        def fake_evaluate(role, codebooks, workers, allow_custom, block_count, index, cache_dir,
+                          stream_path, state_refiner):
+            self.assertIsNone(state_refiner)
+            stream = serialize_custom_stream(states, selection, flags, RATES, role["suh"], role["svh"],
+                                             scale_payload=role.get("scale_payload"))
+            Path(stream_path).write_bytes(stream)
+            return {"candidate_metrics": {"relative_mse": 0.0, "cosine": 1.0}}
+
+        encoder = NativeRoleEncoder.__new__(NativeRoleEncoder)
+        encoder.downstream = False
+        encoder.model = Path("unused")
+        encoder.expert_offset = 0
+        encoder.workers = 1
+        encoder.scoring_workers = 1
+        encoder.transform_workers = 1
+        encoder.native_scoring = False
+        encoder.codebooks = fixed_codebooks(RATES)
+        with tempfile.TemporaryDirectory() as directory, \
+                patch("sparse_residual_v2_fullcuda_native.load_expert", return_value=[role]), \
+                patch("sparse_residual_v2_fullcuda_native.combined.evaluate", side_effect=fake_evaluate):
+            directory = Path(directory)
+            reference = directory / "baseline.bin"
+            reference.write_bytes(baseline)
+            stream_path = directory / "candidate.bin"
+            document = encoder.encode(0, "gate", reference, directory / "result.json", stream_path)
+            actual = stream_path.read_bytes()
+        self.assertTrue(document["bit_identical_stream"])
+        self.assertEqual(actual, baseline)
+
+    def test_parallel_downstream_blocks_match_serial(self):
+        rng = np.random.default_rng(7003)
+        original = rng.standard_normal((256, 256)).astype(np.float32)
+        inner, suh, svh = regularize(original, "parallel-downstream-test")
+        role = {"role": "gate", "original": original, "tiles": all_tiles(inner),
+                "suh": suh.astype(np.float16), "svh": svh.astype(np.float16)}
+        full = rng.integers(0, 65536, (256, 128), dtype=np.uint16)
+        short = rng.integers(0, 65536, (256, 128), dtype=np.uint16)
+        full_tiles = decode_states(full, 28)
+        short_tiles = decode_states(short, 28)
+        full_options = np.repeat(full[None, :, :], len(RATES), axis=0)
+        short_options = np.repeat(short[None, :, :], len(RATES), axis=0)
+        full_tile_options = np.repeat(full_tiles[None, :, :], len(RATES), axis=0)
+        short_tile_options = np.repeat(short_tiles[None, :, :], len(RATES), axis=0)
+        selection = np.full(256, 2, dtype=np.int64)
+        down = rng.standard_normal((256, 256)).astype(np.float32)
+        serial = downstream_refinement(role, selection, full, full_tiles, full_options, short_options,
+                                       full_tile_options, short_tile_options, down, block_workers=1)
+        parallel = downstream_refinement(role, selection, full, full_tiles, full_options, short_options,
+                                         full_tile_options, short_tile_options, down, block_workers=4)
+        self.assertGreater(serial["accepted"], 0)
+        self.assertEqual(parallel["accepted"], serial["accepted"])
+        self.assertEqual(parallel["weighted_sse"], serial["weighted_sse"])
+        np.testing.assert_array_equal(parallel["states"], serial["states"])
+        np.testing.assert_array_equal(parallel["tiles"], serial["tiles"])
+        np.testing.assert_array_equal(parallel["public"], serial["public"])
 
 
 if __name__ == "__main__":

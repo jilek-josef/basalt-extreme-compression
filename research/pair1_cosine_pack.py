@@ -371,6 +371,7 @@ def finalize(partial: Path, output: Path, mf: ModelFile, section_digest: bytes,
     with partial.open("r+b", buffering=0) as f:
         f.seek(meta_offset)
         f.write(encoded)
+        f.seek(0)
         header = bytearray(f.read(HEADER_BYTES))
         digests = {"experts": section_digest, "meta": meta_digest}
         for position, name in enumerate(mf.names()):

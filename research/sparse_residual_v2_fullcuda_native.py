@@ -7,7 +7,6 @@ import json
 import resource
 import time
 from concurrent.futures import ThreadPoolExecutor
-from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -33,11 +32,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class NativeRoleEncoder:
     def __init__(self, workers: int = 24, scoring_workers: int = 8, transform_workers: int = 4,
-                 downstream: bool = False) -> None:
+                 downstream: bool = False, downstream_workers: int = 1) -> None:
         self.workers = workers
         self.scoring_workers = scoring_workers
         self.transform_workers = transform_workers
         self.downstream = downstream
+        if downstream_workers < 1:
+            raise ValueError("downstream_workers must be positive")
+        self.downstream_workers = downstream_workers
         self.native_scoring = native_scoring_compatible()
         self.executor = ThreadPoolExecutor(max_workers=scoring_workers)
         self.search_executor = ThreadPoolExecutor(max_workers=2)
@@ -173,11 +175,18 @@ class NativeRoleEncoder:
         refiner = None
         if self.downstream:
             down = next(item for item in roles if item["role"] == "down")
-            refiner = partial(downstream_refinement, down_original=down["original"])
+
+            def refiner(*args, **kwargs):
+                started = time.monotonic()
+                try:
+                    return downstream_refinement(*args, **kwargs, down_original=down["original"],
+                                                 block_workers=getattr(self, "downstream_workers", 1))
+                finally:
+                    self.record_profile("downstream_refinement", started)
         baseline = reference.read_bytes() if reference is not None else None
         if baseline is None and not self.downstream:
             raise ValueError("a baseline reference is required when downstream refinement is disabled")
-        if baseline is not None and self.downstream:
+        if baseline is not None:
             scale_bytes = int.from_bytes(baseline[:4], "little")
             if not 0 < scale_bytes <= len(baseline):
                 raise ValueError("invalid baseline scale payload")
@@ -278,11 +287,12 @@ def main() -> None:
     parser.add_argument("--reference", type=Path)
     parser.add_argument("--expected-stream", type=Path)
     parser.add_argument("--downstream", action="store_true")
+    parser.add_argument("--downstream-workers", type=int, default=8)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--stream", type=Path, required=True)
     args = parser.parse_args()
     with NativeRoleEncoder(args.workers, args.scoring_workers, args.transform_workers,
-                           downstream=args.downstream) as encoder:
+                           downstream=args.downstream, downstream_workers=args.downstream_workers) as encoder:
         document = encoder.encode(args.index, args.role, args.reference, args.output, args.stream,
                                   expected_stream=args.expected_stream)
     print(json.dumps(document, indent=2), flush=True)

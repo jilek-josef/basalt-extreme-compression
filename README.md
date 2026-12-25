@@ -73,7 +73,7 @@ Both compact packs had zero SSD spill in the 120 GiB test. Primary PAIR1 spilled
 
 ### Downstream weighting result
 
-Downstream weighting is now a measured four-expert candidate. Gate/up channel importance is derived from the down matrix's normalized column mean-square, with a 0.1 floor; down uses the original-weight objective. A guarded full/short state pass improves the proxy only when original-weight MSE does not worsen and the serialized byte count stays identical. The guard compares both baseline and candidate in unweighted original-weight space; **9 focused tests pass**.
+Downstream weighting is now a measured four-expert candidate. Gate/up channel importance is derived from the down matrix's normalized column mean-square, with a 0.1 floor; down uses the original-weight objective. A guarded full/short state pass improves the proxy only when original-weight MSE does not worsen and the serialized byte count stays identical. The guard compares both baseline and candidate in unweighted original-weight space; **12 focused tests pass**.
 
 | Expert | Synthetic expert-output MSE change ↓ | Output cosine, baseline → candidate |
 |---|---:|---:|
@@ -89,20 +89,23 @@ This is a weight-derived linearized proxy. Generated inputs are used only for ev
 
 The optional CUDA encoder refinement hook reproduces the validated expert-12051 gate stream **byte-for-byte**, including its exact scale payload. A one-byte reproduction difference was traced to the zlib representation of identical FP16 scales; preserving and validating that payload resolved it. See the [integration record](results/downstream-encoder-integration-cuda.json).
 
-### Full-model MSE/cosine ablation
+Full-matrix persistent encoding also reproduces all six gate/up/down streams for experts 1001 and 7003 byte-for-byte. Eight parallel downstream block workers reduced the measured full-gate encode from **22.55s to 20.00s**; sixteen workers was flat. A six-slot, six-role queue measured **10.059s/role**, **42.55% mean GPU utilization**, and **14.09 effective CPU cores**, with every stream hash exact. Its extrapolated **5.365-day** full-model encode remains above target, with full/short CUDA searches dominating the current profile. See the [persistent validation summary](results/downstream-persistent-validation-summary.json).
 
-A separate full-model experiment uses the older fixed-**n=28 PAIR1** layout for faster encoding. Starting from the existing compact MSE-oriented pack, it chooses between full and shortened trellis states per tile using **normalized-tile relative MSE + 1.0 × (1 − cosine)**. Rates, raw FP16 scales, packing layout, Engram, and every other model component stay unchanged. The objective is fixed before KLD evaluation and uses no activation or text calibration.
+### Full-model MSE/cosine ablation — rejected
 
-| Pilot expert | MSE, baseline → cosine variant | Mean-role cosine, baseline → cosine variant |
-|---|---:|---:|
-| 0 | 0.096919033 → 0.096194421 | 0.950306679 → 0.950688188 |
-| 1 | 0.096926694 → 0.096188065 | 0.950302234 → 0.950690703 |
+A complete fixed-**n=28 PAIR1** experiment selected full or shortened trellis states per normalized tile using **relative MSE + 1.0 × (1 − cosine)**. The objective was fixed before evaluation and used no activation or text calibration. Rates, raw FP16 scales, packing layout, Engram, and total packed size stayed unchanged. The finalized model covers all **15,360 experts** and passed section-hash verification.
 
-The complete run covers all **15,360 experts**, with independently checked baseline states/scales, native bit packing, resume checkpoints, and final section-hash verification. Full and shortened GPU searches overlap each other, and the next expert's normalization/search is prefetched while the current expert is scored and packed. A real-expert comparison preserved the exact stream hash and reduced encoding time from **9.65s to 7.29s** with overlap (**1.32×**). The first 16-expert pipeline batches took **5.09s/expert with four workers** and **3.62s/expert with two workers**, including startup; the full run uses two. See the [overlap evidence](results/pair1-cosine-overlap-pilot.json), [next-expert pipeline check](results/pair1-cosine-pipeline-pilot.json), and [worker-scaling record](results/pair1-cosine-worker-scaling.json).
+Weight metrics improved everywhere: all experts and all gate/up/down roles had lower MSE. Mean relative MSE fell from **0.096950461 to 0.096220303** (**0.753%**), and mean-role cosine rose from **0.950292604 to 0.950677090**. Full-model token metrics did not meet the acceptance gate:
 
-Normalized MSE/cosine selection also runs on CUDA, with exact selected states, reconstructed tiles, and normalized objective values on a real gate. Cached baseline metrics and the native inverse transform reduce selection and metric time from **1.358s to 0.142s** in the measured comparison. See the [GPU-scoring pilot](results/pair1-cosine-gpu-score-pilot.json).
+| Metric, 25,600 rows | MSE-only PAIR1 | MSE+cosine | Matched STQ |
+|---|---:|---:|---:|
+| KLD ↓ | **0.282489** | 0.283721 | **0.200651** |
+| Top-1 agreement ↑ | **84.2422%** | 84.1992% | **87.0430%** |
+| PPL ratio ↓ | **1.144545** | 1.155362 | 1.148608 |
 
-**Encoding is currently running; full-model KLD, top-1, PPL, memory, and speed are not yet measured.** The quality run is chained to start after a valid complete pack exists. See the [normalized-objective pilot](results/pair1-normalized-cosine-pilot.json), [five-expert pilot](results/pair1-cosine-five-expert-pilot.json), and [full-model encoder](research/pair1_cosine_pack.py).
+Relative to MSE-only PAIR1, the cosine variant changed paired KLD by **+0.001232** and top-1 agreement by **−0.0430 percentage points**. The paired 95% chunk-bootstrap intervals cross zero for both differences, so the differences are not statistically resolved; the variant still fails the predetermined requirement that both metrics improve. PPL ratio also rose from 1.144545 to 1.155362. **MSE+cosine is rejected for MORAX; the original-MSE candidate remains selected.**
+
+The cosine model's measured engine residency was **111.55 GiB RSS** and **29.30 GiB VRAM**, with **zero SSD spill**. See the [complete result summary](results/pair1-cosine-full-summary.json), [paired MSE comparison](results/kld-pair1-mse-vs-cosine.json), and [paired STQ comparison](results/kld-stq-vs-pair1-mse-cosine.json). Encoding overlap, CUDA scoring parity, and worker measurements remain documented in [research status](docs/research-status.md).
 
 ## How the codec works
 
@@ -140,7 +143,7 @@ cmake --build --preset release --target vpair_rows_test stq_pair1_parity --paral
 ctest --test-dir build --output-on-failure --parallel 1 -R '^(vpair_rows_test|stq_pair1_parity)$'
 ```
 
-Run those commands in `basalt/`. The separate working-source research suite previously reported 177 passed, one skipped, and 175 subtests passed. The newer focused checks reported **10 downstream-proxy tests, 2 combined-codec tests, 4 cosine-objective tests, 3 scheduler tests, and 2 CUDA-scorer tests passed** on the working source. The complete research suite has **not** been revalidated on this public snapshot: optional helper libraries and private model/stream fixtures are needed for all of its tests.
+Run those commands in `basalt/`. The separate working-source research suite previously reported 177 passed, one skipped, and 175 subtests passed. The newer focused checks reported **12 downstream-proxy tests, 2 combined-codec tests, 4 cosine-objective tests, 4 pack/scheduler tests, and 2 CUDA-scorer tests passed** on the working source. The complete research suite has **not** been revalidated on this public snapshot: optional helper libraries and private model/stream fixtures are needed for all of its tests.
 
 Core research helpers can be built with CMake:
 

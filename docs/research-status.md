@@ -76,30 +76,35 @@ The complete guarded experiment has now been rerun on all four experts. For each
 
 Mean-role cosine improves from 0.951130826 to **0.951134675**. All twelve independently decoded streams have identical rate maps, representation maps, exact scales, and byte counts relative to their fixed PAIR1 baselines. Original-weight MSE is non-worsening in every role; expert 7003 gate/up correctly retain their baseline streams. Output cosine improves on every expert. The mean output MSE reduction is 0.048437% over generated evaluation inputs; no model-wide KLD result exists yet.
 
-The rerun exposed a guard bug: weighted baseline error had been compared with unweighted candidate error. The guard now compares unweighted original-weight MSE for both, with a dedicated regression test. Nine focused tests pass, and the corrected original-pair rerun reproduces all six downstream stream hashes exactly. A gate/up-only variant improved the original pair by 0.0275% on average, versus 0.0308% for the selected all-role variant.
+The rerun exposed a guard bug: weighted baseline error had been compared with unweighted candidate error. The guard now compares unweighted original-weight MSE for both, with a dedicated regression test. The guard regression test passes, and the corrected original-pair rerun reproduces all six downstream stream hashes exactly. A gate/up-only variant improved the original pair by 0.0275% on average, versus 0.0308% for the selected all-role variant.
 
 State selection uses weights only; generated inputs evaluate the resulting streams and do not tune the selection. Evidence: [four-expert independent verification](../results/datafree-downstream-four-experts.json), [corrected original-pair run](../results/datafree-downstream-guarded-v2.json), [expert 1001](../results/datafree-downstream-heldout-1001.json), and [expert 7003](../results/datafree-downstream-heldout-7003.json).
 
 The optional CUDA `state_refiner` hook reproduces the expert-12051 gate candidate exactly: 2,595,324 bytes and SHA-256 `564fc2ba89effd05250740c66734cb45b4d7240b4bca0117784b1a9dda28e908`. A one-byte mismatch was isolated to the zlib representation of identical FP16 scales, with zero differing trellis states or rate selections. Preserving and validating the original scale payload eliminated that container-level difference. The scale-payload round-trip and mismatch-rejection tests pass. See the [integration record](../results/downstream-encoder-integration-cuda.json).
 
-The persistent `NativeRoleEncoder` and worker queue now accept guarded downstream streams, preserve baseline scale payloads, and validate unchanged maps, scales, bytes, and original-weight MSE. Ten focused downstream tests pass, including a mocked persistent-encoder control path. Full-matrix persistent-mode validation and its incremental encoding cost remain pending.
+The persistent `NativeRoleEncoder` and worker queue accept guarded downstream streams, preserve baseline scale payloads, and validate unchanged maps, scales, bytes, and original-weight MSE. **Twelve focused downstream tests pass.** Real full-matrix expert-12051 gate encoding reproduced both baseline and downstream references byte-for-byte. The downstream wall time was 22.55s serial versus 17.47s for the baseline control; 4, 8, and 16 block workers took **20.91s, 20.00s, and 20.03s**, respectively, with identical stream hashes. Eight workers was retained.
 
-## Full-model MSE/cosine ablation
+All six complete gate/up/down roles for experts 1001 and 7003 matched independent reference streams byte-for-byte in two persistent queue runs. The six-slot run used eight downstream workers per slot and measured **10.059s/role**, **14.09 effective CPU cores**, **42.55% mean GPU utilization**, and **32.44 GiB sampled worker RSS**. Its six-role extrapolation is **5.365 days** for 46,080 roles; full/short CUDA searches dominate the profile, so kernel optimization remains necessary before a final full encode. See the [persistent validation summary](../results/downstream-persistent-validation-summary.json).
 
-A separate full-model comparison uses fixed-n28 PAIR1 and the existing complete compact MSE-oriented model as its baseline. For each normalized tile, it selects full or shortened trellis states by `relative MSE + 1.0 * (1 - cosine)`. All experts use the same deterministic weight-only rule; no KLD or text result is used to choose the weight or states. Raw scales, rate, Engram, and packed size remain unchanged.
+## Full-model MSE/cosine ablation — completed and rejected
 
-The exact global-matrix version changed only six of 46,080 tiles relative to MSE-only on a real gate, so the full-model ablation uses the per-tile normalized objective instead. Four selector tests pass. The first two complete pilot experts improved both MSE and cosine:
+The fixed-n28 experiment selected full or shortened states for every normalized tile using `relative MSE + 1.0 * (1 - cosine)`. All 15,360 experts used the same deterministic weight-only rule, with the cosine weight fixed before token evaluation. Raw scales, rate, Engram, and packed size remained unchanged. The exact global-matrix variant had changed only six of 46,080 tiles on a real gate, motivating the per-tile normalized ablation.
 
-| Expert | Baseline MSE → candidate MSE | Baseline cosine → candidate cosine |
-|---|---:|---:|
-| 0 | 0.096919033 → 0.096194421 | 0.950306679 → 0.950688188 |
-| 1 | 0.096926694 → 0.096188065 | 0.950302234 → 0.950690703 |
+The finalized 341,570,805,712-byte model passed `experts` and `meta` section-hash verification. Its SHA-256 is `ad1a1b0a5e30d38ca697d0f7da6e71f3467fccfec7416deea4de852b23acbfa2`. All 15,360 experts and every gate/up/down role improved original-weight MSE. Mean relative MSE fell **0.753%**, from 0.096950461 to 0.0962203026; mean-role cosine rose from 0.950292604 to 0.950677090.
 
-The resumable copy-on-write encoder checks every baseline expert's states and scales before changing only its packed trellis payload. The first five experts passed these checks. A complete run with two pipelined CUDA workers is in progress, followed automatically by a 25,600-row native KLD/top-1/PPL comparison against the existing MSE-only PAIR1 model and matched STQ. Full-model results are pending.
+| Metric, 25,600 rows | MSE-only PAIR1 | MSE+cosine | Matched STQ |
+|---|---:|---:|---:|
+| KLD | **0.282489** | 0.283721 | **0.200651** |
+| Top-1 agreement | **84.2422%** | 84.1992% | **87.0430%** |
+| PPL ratio | **1.144545** | 1.155362 | 1.148608 |
 
-The scheduler overlaps full/short GPU searches and next-expert normalization/search with current CPU selection and packing. Ordered worker results preserve the exact expert stream and checkpoint order. On a real expert, the serial and overlap streams were byte-identical, with elapsed time reduced from 9.65s to 7.29s (**1.32×**). Synthetic byte-equivalence and ordered multi-worker delivery tests pass. The first 16-expert batches, including startup, took 5.09s/expert with four workers and 3.62s/expert with two workers; two workers were retained for the full run. See the [overlap record](../results/pair1-cosine-overlap-pilot.json), [pipeline record](../results/pair1-cosine-pipeline-pilot.json), and [worker-scaling record](../results/pair1-cosine-worker-scaling.json).
+The paired cosine-minus-MSE KLD change was **+0.00123185**, with a 95% chunk-bootstrap interval of **[−0.00367844, +0.00602644]**. Top-1 changed by **−0.00042969** as a fraction, with interval **[−0.00363281, +0.00296875]**. These differences are not statistically resolved, but the variant fails the predetermined gate requiring both metrics to improve. PPL ratio also worsened. MSE+cosine is therefore excluded from MORAX. The engine memory snapshot recorded **111.55 GiB RSS**, **29.30 GiB VRAM**, and zero SSD spill. Evidence: [complete summary](../results/pair1-cosine-full-summary.json), [MSE paired comparison](../results/kld-pair1-mse-vs-cosine.json), and [STQ paired comparison](../results/kld-stq-vs-pair1-mse-cosine.json).
 
-Normalized MSE/cosine selection is also implemented in CUDA with exact inverse-permutation handling and FP64 reductions. The real-gate selected states, reconstructed tiles, public weights, and normalized objective match the CPU implementation. Cached baseline metrics and the native inverse transform reduce the measured selection-plus-metric time from 1.358s to 0.142s. Two focused CUDA-scorer tests pass. Larger 8192-tile batches and replacing inline codebook arithmetic with table lookups were both slower in the eight-expert comparison and were reverted. See the [GPU-scoring pilot](../results/pair1-cosine-gpu-score-pilot.json).
+A finalization bug read the header from the end of the metadata section; it now rewinds to offset zero before reading and rewriting the header. A regression test reproduces the original failure and verifies both section hashes. Four pack tests pass. Token evaluation uses Basalt's locked Python environment, which supplies the declared `regex` dependency.
+
+The scheduler overlaps full/short GPU searches and next-expert normalization/search with current CPU selection and packing. Ordered worker results preserve the exact expert stream and checkpoint order. On a real expert, serial and overlap streams were byte-identical, with elapsed time reduced from 9.65s to 7.29s (**1.32×**). See the [overlap record](../results/pair1-cosine-overlap-pilot.json), [pipeline record](../results/pair1-cosine-pipeline-pilot.json), and [worker-scaling record](../results/pair1-cosine-worker-scaling.json).
+
+Normalized MSE/cosine selection also runs on CUDA with exact inverse-permutation handling and FP64 reductions. Cached baseline metrics and the native inverse transform reduced measured selection-plus-metric time from 1.358s to 0.142s. Larger 8192-tile batches and table-lookup substitution were slower and were reverted. See the [GPU-scoring pilot](../results/pair1-cosine-gpu-score-pilot.json).
 
 Academic starting points for future work include HIGGS, QTIP, TurboQuant, ECASQ, entropy-constrained vector quantization, and universal neural-network compression. The experiments here borrow their mathematical ideas without importing activation-aware outer optimization. This comparison is empirical on selected matrices, not a proof of rate-distortion optimality.
 
@@ -120,7 +125,7 @@ Relevant implementation files: `basalt/src/kernels/cpu/vpair_reader.cpp`, `stq_p
 
 ## Encoding throughput and parity
 
-The best persistent encoder queue measurement was **9.184 seconds per role**. Extrapolating six measured roles to all 46,080 roles gives **4.90 days**, excluding model-wide I/O and role variation. The one-day target needs **1.875 seconds per role**, a further **4.90×** improvement. Six simultaneous workers was the tested safe limit in this configuration; twelve failed a CUDA workspace allocation. No full-model encode has started.
+The best earlier persistent queue measurement without downstream refinement was **9.184 seconds per role**, or **4.90 days** when extrapolated over 46,080 roles. The validated eight-worker downstream configuration measured **10.059 seconds per role** over six full roles, or **5.365 days** on the same extrapolation. These are six-role estimates excluding model-wide I/O and role variation. The one-day target requires **1.875 seconds per role** and remains unmet. Six simultaneous workers was the tested safe limit in the earlier configuration; twelve failed a CUDA workspace allocation. No variable-rate full-model encode has started.
 
 The optimized encoder/reference discrepancy has been traced to **NumPy/BLAS-backend-dependent FP64 rounding affecting two rate-allocation decisions**, not a codec change:
 
@@ -137,8 +142,7 @@ The earlier working-source suite reported **177 passed, 1 skipped, and 175 subte
 ## Next decision points
 
 1. Pin the numerical backend and record the resulting stream hashes for full-model reproduction.
-2. Validate the persistent downstream mode on full matrices and measure its incremental encoding cost.
-3. Reach a practical full-model encoding time while preserving exact output guarantees.
-4. Encode and validate the selected rule model-wide.
-5. Run paired native-engine KLD/top-1/PPL measurements, record RAM/VRAM and SSD spill, then benchmark end-to-end decode and prefill against matched STQ.
-6. Choose the two memory tiers from measured residency and quality; evaluate any further codec improvement by total accounted bytes and original-weight MSE first.
+2. Optimize full/short CUDA search and encoder overlap while preserving exact output guarantees.
+3. Integrate the latest compressed-scale VPAIR streams into the native model path, then encode the selected original-MSE rule model-wide.
+4. Run paired native-engine KLD/top-1/PPL measurements, record RAM/VRAM and SSD spill, then benchmark end-to-end decode and prefill against matched STQ.
+5. Choose the two memory tiers from measured residency and quality; evaluate any further codec improvement by total accounted bytes and original-weight MSE first.
