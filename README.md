@@ -91,6 +91,12 @@ The optional CUDA encoder refinement hook reproduces the validated expert-12051 
 
 Full-matrix persistent encoding reproduces all six gate/up/down streams for experts 1001 and 7003 byte-for-byte. Eight parallel downstream block workers reduced the measured full-gate encode from **22.55s to 20.00s**; natural-layout input reduced it further to **19.23s**, with the same stream hash. The six-role queue improved from **60.35s to 58.52s** after natural input, full-search thread tuning, and packed backtracking, reaching **9.7525s/role** with every stream hash exact. Mean GPU utilization was **43.45%**, with **14.58 effective CPU cores**. The extrapolated **5.20-day** full-model encode remains above target. Four-tile execution, global codebook lookups, and one-tile execution were all slower and were reverted. See the [persistent validation summary](results/downstream-persistent-validation-summary.json) and [encoder optimization summary](results/pair1-encoder-optimization-summary.json).
 
+### Fixed-n28 downstream ablation and full-model run
+
+A faster fixed-n28 screen reused the older compact PAIR1 representation with one full/short search per role. Across the same four experts, strict and proxy-only refinement produced identical streams and improved synthetic expert-output MSE by **0.772645%** on average. Mean role-relative weight MSE improved from **0.096932737 to 0.096123108**. Every role had non-worsening original-weight MSE; no relaxed-guard trade was needed. See the [screen evidence](results/downstream-pair1-screen.json).
+
+The full run emits only the **proxy-only** model while recording whether the original-MSE guard would have rejected each candidate. Its four-expert pack pilot passed all state, scale and size checks and reported **zero original-MSE guard rejections in 12 roles**. Full-model KLD/top-1/PPL against the existing 1.76 PAIR1 model and matched STQ is in progress. See the [pilot summary](results/downstream-proxy-pilot-summary.json).
+
 ### Full-model MSE/cosine ablation — rejected
 
 A complete fixed-**n=28 PAIR1** experiment selected full or shortened trellis states per normalized tile using **relative MSE + 1.0 × (1 − cosine)**. The objective was fixed before evaluation and used no activation or text calibration. Rates, raw FP16 scales, packing layout, Engram, and total packed size stayed unchanged. The finalized model covers all **15,360 experts** and passed section-hash verification.

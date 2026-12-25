@@ -1,0 +1,22 @@
+{
+  "status": "pilot_passed_full_run_in_progress",
+  "mode": "proxy_only_with_original_mse_guard_diagnostic",
+  "experts_validated": 4,
+  "roles_validated": 12,
+  "baseline_relative_mse": 0.09693377986053826,
+  "proxy_relative_mse": 0.0959701967635318,
+  "baseline_mean_role_cosine": 0.9502995836434905,
+  "proxy_mean_role_cosine": 0.9508054037276388,
+  "original_mse_guard_would_reject_roles": 0,
+  "original_mse_guard_would_reject_experts": 0,
+  "elapsed_seconds": 34.53837482898962,
+  "expert_sha256": [
+    "defa2b2b56d8b9e81435659b04576a842920a0693cf6551a58728051234b903f",
+    "0c83624880fdf4b7b4403a4756ad746659260bcef7897c875f9e43238f6de63f",
+    "7075706b943f5abb560bae39238a9bfa9bf39631fda19c6acfaaf7da5c3b701e",
+    "d688523dd0047098e1c0f01cb174fdd3f59dc13c79683e3e88b1eb75a52976f6"
+  ],
+  "stream_is_proxy_only": true,
+  "original_mse_guard_is_diagnostic_only": true,
+  "full_model_quality_evaluated": false
+}

@@ -90,6 +90,12 @@ The persistent `NativeRoleEncoder` and worker queue accept guarded downstream st
 
 All six complete gate/up/down roles for experts 1001 and 7003 matched independent reference streams byte-for-byte in the persistent queue runs. The initial six-slot run measured **10.059s/role**, **14.09 effective CPU cores**, and **42.55% mean GPU utilization**. Natural-layout full-search input reduced the real full-gate encode from 20.00s to **19.23s** with identical bytes. Full-search 1,024-thread execution and packed two-tile four-bit backtracking then improved the six-role queue from **60.35s to 58.52s**, reaching **9.7525s/role**, **14.58 effective CPU cores**, and **43.45% mean GPU utilization**. The six-role extrapolation is **5.201 days** for 46,080 roles. Four-tile execution, global codebook lookup in the DP loop, one-tile execution, and 1,024-thread short search were slower and were reverted. See the [persistent validation summary](../results/downstream-persistent-validation-summary.json) and [encoder optimization summary](../results/pair1-encoder-optimization-summary.json).
 
+## Fixed-n28 downstream ablation and active full-model run
+
+The faster fixed-n28 screen reused the older compact representation and one full/short search per role. Strict and proxy-only refinement were identical on all four experts. Mean role-relative MSE improved from **0.096932737 to 0.096123108**, and synthetic expert-output MSE improved by **0.772645%**. Every role had non-worsening original-weight MSE. See [the screen record](../results/downstream-pair1-screen.json).
+
+The active full-model run emits only the proxy-only stream and records whether the original-MSE guard would have rejected it. The first four experts passed state, scale and byte checks and had **zero original-MSE guard rejections in 12 roles**. Full-model KLD/top-1/PPL is chained against the existing 1.76 PAIR1 model and matched STQ. The [pilot summary](../results/downstream-proxy-pilot-summary.json) records the exact expert hashes and diagnostic contract.
+
 ## Full-model MSE/cosine ablation — completed and rejected
 
 The fixed-n28 experiment selected full or shortened states for every normalized tile using `relative MSE + 1.0 * (1 - cosine)`. All 15,360 experts used the same deterministic weight-only rule, with the cosine weight fixed before token evaluation. Raw scales, rate, Engram, and packed size remained unchanged. The exact global-matrix variant had changed only six of 46,080 tiles on a real gate, motivating the per-tile normalized ablation.
