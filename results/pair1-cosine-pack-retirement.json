@@ -1,0 +1,19 @@
+{
+  "deleted_generated_pack": "DeepSeek-V4.1-Flash-1214-PAIR1-MSE-COS-1.75.basalt",
+  "deleted": true,
+  "sha256_verified_before_deletion": true,
+  "file_sha256": "ad1a1b0a5e30d38ca697d0f7da6e71f3467fccfec7416deea4de852b23acbfa2",
+  "verification_seconds": 541.8471189700067,
+  "recorded_at": "2026-12-25T10:40:19+01:00",
+  "free_gib_immediately_after_deletion": 91.00934982299805,
+  "free_gib_after_cleanup": 121.06035995483398,
+  "estimated_morax_expert_stream_gib": 111.379233515625,
+  "required_free_reserve_gib": 8.0,
+  "additional_gib_required_before_encode": 0.0,
+  "free_gib_above_expert_streams_and_reserve": 1.68112643920898,
+  "results_preserved": [
+    "results/pair1-cosine-full-summary.json",
+    "results/kld-pair1-mse-vs-cosine.json",
+    "results/kld-stq-vs-pair1-mse-cosine.json"
+  ]
+}
