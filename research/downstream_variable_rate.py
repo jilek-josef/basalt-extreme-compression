@@ -54,7 +54,7 @@ def summary(candidate: dict) -> dict:
 
 
 def encode_role(role: dict, baseline_stream: bytes, down_original: np.ndarray, codebooks: np.ndarray,
-                short_encoder: TileEncoder, joint_iterations: int, block_workers: int) -> dict:
+                short_encoder: TileEncoder, joint_iterations: int, block_workers: int, lean: bool = False) -> dict:
     original = role["original"]
     rows, cols = original.shape
     baseline = decode_custom_stream(baseline_stream, RATES, rows, cols, codebooks)
@@ -95,7 +95,8 @@ def encode_role(role: dict, baseline_stream: bytes, down_original: np.ndarray, c
     full_selected_tiles = full_tiles[selection, tile_indices]
     short_selected_tiles = short_tiles[selection, tile_indices]
     candidates = {"baseline": baseline_candidate}
-    for name, start_full in (("fixed_forward", True), ("fixed_reverse", False)):
+    directions = (("fixed_forward", True),) if lean else (("fixed_forward", True), ("fixed_reverse", False))
+    for name, start_full in directions:
         refined = weighted_direction(original, full_selected, short_selected, full_selected_tiles, short_selected_tiles,
                                      selection, role["suh"], role["svh"], cache, start_full,
                                      row_weights, None, block_workers)
@@ -139,9 +140,11 @@ def encode_role(role: dict, baseline_stream: bytes, down_original: np.ndarray, c
             current = proposed
         return current, history
 
-    initial_joint = min(candidates.values(), key=lambda candidate: candidate["weighted_sse"])
-    joint, history = allocate(initial_joint, cache, row_weights)
-    candidates["joint"] = joint
+    initial_joint = joint = history = None
+    if not lean:
+        initial_joint = min(candidates.values(), key=lambda candidate: candidate["weighted_sse"])
+        joint, history = allocate(initial_joint, cache, row_weights)
+        candidates["joint"] = joint
     original_cache = (cache if row_weights is None else
                       build_weighted_cache(role["suh"], role["svh"], rows, cols, None, None, workers=4))
     identity_refined = weighted_direction(original, full_selected, short_selected, full_selected_tiles, short_selected_tiles,
@@ -151,7 +154,8 @@ def encode_role(role: dict, baseline_stream: bytes, down_original: np.ndarray, c
                                         codebooks, row_weights, len(baseline_stream))
     identity_candidate["accepted_tiles"] = identity_refined["accepted"]
     candidates["identity_forward"] = identity_candidate
-    start_names = ["baseline", "fixed_forward"] + (["identity_forward"] if row_weights is not None else [])
+    start_names = (["fixed_forward"] if lean else
+                   ["baseline", "fixed_forward"] + (["identity_forward"] if row_weights is not None else []))
     mse_trials = {}
     for start_name in start_names:
         trial, trial_history = allocate(candidates[start_name], original_cache, None)
@@ -160,16 +164,17 @@ def encode_role(role: dict, baseline_stream: bytes, down_original: np.ndarray, c
     joint_mse = mse_trials[initial_mse_name]["candidate"]
     mse_history = mse_trials[initial_mse_name]["history"]
     candidates["joint_mse"] = joint_mse
-    if np.array_equal(joint_mse["selection"], selection):
-        candidates["joint_mse_downstream"] = candidates["fixed_forward"]
-    else:
-        selected = joint_mse["selection"]
-        refined = weighted_direction(original, full_states[selected, tile_indices], short_states[selected, tile_indices],
-                                     full_tiles[selected, tile_indices], short_tiles[selected, tile_indices],
-                                     selected, role["suh"], role["svh"], cache, True,
-                                     row_weights, None, block_workers)
-        candidates["joint_mse_downstream"] = make_candidate(original, refined["states"], selected, scale_payload,
-                                                              codebooks, row_weights, len(baseline_stream))
+    if not lean:
+        if np.array_equal(joint_mse["selection"], selection):
+            candidates["joint_mse_downstream"] = candidates["fixed_forward"]
+        else:
+            selected = joint_mse["selection"]
+            refined = weighted_direction(original, full_states[selected, tile_indices], short_states[selected, tile_indices],
+                                         full_tiles[selected, tile_indices], short_tiles[selected, tile_indices],
+                                         selected, role["suh"], role["svh"], cache, True,
+                                         row_weights, None, block_workers)
+            candidates["joint_mse_downstream"] = make_candidate(original, refined["states"], selected, scale_payload,
+                                                                  codebooks, row_weights, len(baseline_stream))
     if np.array_equal(joint_mse["selection"], selection):
         candidates["joint_mse_identity"] = candidates["identity_forward"]
     else:
@@ -187,11 +192,12 @@ def encode_role(role: dict, baseline_stream: bytes, down_original: np.ndarray, c
         "baseline_sha256": hashlib.sha256(baseline_stream).hexdigest(),
         "baseline_rate_counts": {str(int(rate)): int(np.sum(selection == i)) for i, rate in enumerate(RATES)},
         "fixed_forward_accepted_tiles": candidates["fixed_forward"]["accepted_tiles"],
-        "fixed_reverse_accepted_tiles": candidates["fixed_reverse"]["accepted_tiles"],
+        "fixed_reverse_accepted_tiles": candidates.get("fixed_reverse", {}).get("accepted_tiles"),
         "identity_forward_accepted_tiles": candidates["identity_forward"]["accepted_tiles"],
-        "joint_start": next(name for name, candidate in candidates.items() if candidate is initial_joint),
-        "joint_history": history, "joint_rate_counts": {
-            str(int(rate)): int(np.sum(joint["selection"] == i)) for i, rate in enumerate(RATES)},
+        "joint_start": next((name for name, candidate in candidates.items() if candidate is initial_joint), None),
+        "joint_history": history, "joint_rate_counts": ({
+            str(int(rate)): int(np.sum(joint["selection"] == i)) for i, rate in enumerate(RATES)}
+            if joint is not None else None),
         "joint_mse_start": initial_mse_name,
         "joint_mse_trials": {name: {**summary(trial["candidate"]), "history": trial["history"]}
                              for name, trial in mse_trials.items()},
@@ -231,6 +237,7 @@ def main() -> None:
     parser.add_argument("--indices", type=int, nargs="+", default=[12051, 8298])
     parser.add_argument("--roles", choices=("gate", "up", "down"), nargs="+", default=["gate", "up", "down"])
     parser.add_argument("--joint-iterations", type=int, default=3)
+    parser.add_argument("--lean-mse", action="store_true")
     parser.add_argument("--block-workers", type=int, default=8)
     parser.add_argument("--baseline-template", default="alternative-codec-v2-combined-fixed-full-{index}-{role}-fixed.bin")
     parser.add_argument("--output", type=Path, default=ROOT / "results" / "downstream-variable-rate-screen.json")
@@ -243,8 +250,10 @@ def main() -> None:
     codebooks = np.stack([pair_decode(np.arange(65536, dtype=np.uint16), int(rate)).view("<f2") for rate in RATES])
     short_encoder = TileEncoder(1, "cuda")
     document = {
-        "method": "Bidirectional downstream and identity refinement with multi-start exact-delta rate allocation",
+        "method": ("Lean forward and original-MSE joint allocation with identity post-refinement" if args.lean_mse else
+                   "Bidirectional downstream and identity refinement with multi-start exact-delta rate allocation"),
         "indices": args.indices, "rates": RATES.tolist(), "joint_iterations": args.joint_iterations,
+        "lean_mse": args.lean_mse,
         "weight_only": True, "activation_calibration": False, "router_calibration": False,
         "uniform_rule": True, "original_mse_best_of_mechanical_candidates": True,
         "byte_rule": "Each candidate must be no larger than its existing variable-rate baseline stream.",
@@ -259,7 +268,7 @@ def main() -> None:
             role_started = time.monotonic()
             baseline_path = ROOT / "results" / args.baseline_template.format(index=index, role=name)
             row = encode_role(roles[name], baseline_path.read_bytes(), roles["down"]["original"], codebooks,
-                              short_encoder, args.joint_iterations, args.block_workers)
+                              short_encoder, args.joint_iterations, args.block_workers, lean=args.lean_mse)
             best_stream = row.pop("best_stream")
             stream_name = f"{args.output.stem}-{index}-{name}-best.bin"
             (args.output.parent / stream_name).write_bytes(best_stream)

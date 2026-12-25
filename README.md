@@ -1,12 +1,12 @@
 # Basalt extreme compression research
 
-Mechanical, weight-only compression experiments for DeepSeek-V4.1-Flash-1214. **MORAX** is the selected original-MSE candidate: a deterministic downstream-refined fixed-table PAIR1 codec with full/short trellis searches, variable per-tile rates, and losslessly compressed FP16 scales.
+Mechanical, weight-only compression experiments for DeepSeek-V4.1-Flash-1214. **MORAX** is the selected original-MSE research direction: a deterministic multi-start direct-MSE/downstream-refined fixed-table PAIR1 codec with full/short trellis searches, variable per-tile rates, and losslessly compressed FP16 scales.
 
 **Status: research code and partial measurements, not a finished model pack.** Four complete experts have been decoded and measured. The current codec has no full-model KLD, top-token agreement, perplexity, memory, or inference-speed result yet.
 
 ## Results at a glance
 
-**Current research candidate:** deterministic fixed-table PAIR1 with full/short searches, variable tile rates, downstream state selection, and losslessly compressed scales. **The first full-release target is an exact accounted 2.25-bpw cap**; the existing 1.76 representation is used for downstream ablations. Across four complete experts the 1.76 candidate averages **0.095346 relative MSE**, **0.951135 cosine**, and **1.760067 effective bpw**, including maps, scales, framing, and padding.
+**Current research candidate:** deterministic fixed-table PAIR1 with full/short searches, variable tile rates, multi-start original-MSE/downstream state selection, and losslessly compressed scales. **The first full-release target is an exact accounted 2.25-bpw cap**; the existing 1.76 representation is used for algorithm ablations. Across four complete experts the latest lean screen averages **0.095339 relative MSE** and **0.951138 cosine**, at no more than **1.760067 effective bpw**, including maps, scales, framing, and padding.
 
 Relative MSE is `mean((W - W_hat)^2) / mean(W^2)` against the original weights; lower is better. Cosine is the original/reconstructed weight-vector cosine similarity; higher is better. These are weight metrics, distinct from token-level KLD below.
 
@@ -14,7 +14,7 @@ Relative MSE is `mean((W - W_hat)^2) / mean(W^2)` against the original weights; 
 
 | Version | Weights evaluated | Expert bpw ↓ | Relative MSE ↓ | Cosine ↑ | Full-pack GiB |
 |---|---|---:|---:|---:|---:|
-| Experimental joint-MSE VPAIR + best-of selection | 4 experts, 12 matrices | ≤1.7600669 | **0.095342431** | **0.951136487** | Not encoded |
+| **Experimental lean MORAX-MSE VPAIR** | 4 experts, 12 matrices | ≤1.7600669 | **0.095339144** | **0.951138212** | Not encoded |
 | **MORAX: downstream-refined PAIR1 + compressed scales** | 4 experts, 12 matrices | **1.7600669** | **0.095345901** | **0.951134675** | Not encoded |
 | Previous: variable full/short PAIR1 + compressed scales | Same 4 experts | 1.7600669 | 0.095353035 | 0.951130826 | — |
 | Previous: variable full/short PAIR1 + raw scales | Same 4 experts | 1.7600684 | 0.095747242 | 0.950923691 | — |
@@ -98,7 +98,7 @@ A faster fixed-n28 screen reused the older compact PAIR1 representation with one
 
 The full run emitted only the **proxy-only** model while recording whether the original-MSE guard would have rejected each candidate. After CPU-dominated selection caused low GPU occupancy, parallel cache construction and a faster native inverse reduced the four-expert wall time from **34.54s to 22.48s**, with every expert hash byte-identical. The run was stopped by request at **7,280 / 15,360 experts (47.40%)**, preserving the resumable checkpoint and partial pack; the last completed expert hash was verified. Across those **21,840 roles**, MSE improved from **0.096950753 to 0.096093644** (**0.884066%**), mean-role cosine rose from **0.950292431 to 0.950743320**, and there were zero original-MSE rejections, proxy-fallback restorations, or byte failures. Token evaluation was not started. See the [stopped-run record](results/downstream-proxy-stopped-7280.json) and [optimization evidence](results/downstream-proxy-optimization-summary.json).
 
-Follow-up weight-only experiments found a small additional gain from **joint original-MSE rate allocation and best-of-candidate selection**: across the same four experts, MSE reached **0.095342431** and mean-role cosine **0.951136487**, with all twelve best streams hash- and byte-cap-verified. Direct original-MSE selection also beat diagonal downstream weighting on all four fixed-rate gate/up controls; full block-Gram weighting and reverse selection were rejected for the weight-MSE objective. These are weight-quality screens, not full-model token measurements. See the [joint-rate comparison](results/downstream-variable-rate-four-experts.json), [identity control](results/downstream-identity-screen.json), and [correlation screen](results/downstream-correlation-screen.json).
+Follow-up weight-only experiments selected a **lean MORAX-MSE candidate**: compare the baseline, direct-MSE forward, and downstream-forward states; reallocate rates from the downstream start using original-MSE error; apply direct-MSE post-refinement; and keep the best actual-MSE result under each original byte cap. Across the same four experts, MSE reached **0.095339144** and mean-role cosine **0.951138212**, with total stream bytes falling from **31,143,891 to 31,143,883**. All twelve roles improved over baseline and all best streams passed hash and byte-cap checks. The lean rule reproduced every full multi-start winner on all twelve roles; its independent execution was byte-identical on the first six. Direct original-MSE selection also beat diagonal downstream weighting on all four fixed-rate gate/up controls; full block-Gram weighting and reverse selection were rejected for the weight-MSE objective. These are weight-quality screens, not full-model token measurements. See the [four-expert lean result](results/downstream-lean-mse-four-experts.json), [identity control](results/downstream-identity-screen.json), and [correlation screen](results/downstream-correlation-screen.json).
 
 ### Full-model MSE/cosine ablation — rejected
 
@@ -122,7 +122,7 @@ The cosine model's measured engine residency was **111.55 GiB RSS** and **29.30 
 - Split each normalized matrix into 16 × 16 tiles. Fixed two-weight PAIR1 trellises encode each tile with two paired decisions per weight.
 - Search both full and shortened encodings. Exact original-weight error guides per-tile rate selection from **24, 26, 28, 30, or 32 stored words per tile**, plus the full/short representation choice.
 - Allocate those choices under a hard byte cap using original-weight MSE. Every expert follows the same deterministic rule: no text, activations, router data, Hessian/Fisher information, or task-loss calibration.
-- Apply downstream weighting to full/short state choices without changing rates, representation maps, scales, or bytes. Measure original-weight MSE for every candidate; an explicit guard-free encoding mode is available for the proxy-only variant.
+- For the lean MORAX-MSE candidate, compare baseline, direct-MSE forward, and downstream-forward states; reallocate rates from the downstream start using original-MSE error; apply direct-MSE post-refinement; and keep the best actual-MSE result under each original byte cap. An explicit guard-free encoding mode is also available for the separate proxy-only variant.
 - Entropy-code the rate and representation maps. Losslessly compress the exact FP16 scales with zlib and charge every byte.
 - Preserve native Engram and non-routed components. This work does not quantize Engram.
 
