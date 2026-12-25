@@ -1,0 +1,32 @@
+{
+  "status": "accepted_with_byte_identical_expert_streams",
+  "settings": {
+    "concurrent_roles": 2,
+    "cache_workers_per_role": 4,
+    "selection_workers_per_role": 8,
+    "native_inverse_workers_per_role": 16
+  },
+  "first_four_experts": {
+    "before_seconds": 34.53837482898962,
+    "after_seconds": 22.47770553396549,
+    "speedup": 1.536457,
+    "all_expert_hashes_byte_identical": true
+  },
+  "real_gate_measurements": {
+    "serial_cache_seconds": 1.0290901999687776,
+    "parallel_cache_workers_4_seconds": 0.4789510170230642,
+    "cache_arrays_exact": true,
+    "native_inverse_workers_4_seconds": 0.055961309000849724,
+    "native_inverse_workers_16_seconds": 0.02306316397152841,
+    "native_inverse_outputs_identical": true,
+    "optimized_selection_seconds": 1.7047911409754306,
+    "selected_states_exact": true,
+    "public_weights_exact": true
+  },
+  "rejected": {
+    "alternate_operator_cache_builder": "Slower: 1.369s versus 1.026s for the original builder",
+    "selection_workers_16_or_32": "Slower than 8 workers in the measured gate",
+    "concurrent_roles_4": "Slower than 2 concurrent roles in the four-role test"
+  },
+  "full_model_quality_evaluated": false
+}

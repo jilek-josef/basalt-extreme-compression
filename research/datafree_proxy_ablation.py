@@ -47,28 +47,33 @@ def normalized_mean_square(values: np.ndarray, axis: int) -> np.ndarray:
 
 
 def build_weighted_cache(suh: np.ndarray, svh: np.ndarray, rows: int, cols: int,
-                         row_weights: np.ndarray | None, col_weights: np.ndarray | None) -> list[dict]:
+                         row_weights: np.ndarray | None, col_weights: np.ndarray | None,
+                         workers: int = 1) -> list[dict]:
     h = hadamard_matrix()
     tile_cols = cols // 16
-    cache = []
-    for br in range(0, rows, 128):
-        for bc in range(0, cols, 128):
-            indices = np.asarray([((br // 16 + tr) * tile_cols + bc // 16 + tc)
-                                  for tr in range(8) for tc in range(8)], dtype=np.int64)
-            left = np.empty((64, 128, 16), dtype=np.float64)
-            right = np.empty((64, 16, 128), dtype=np.float64)
-            for p in range(64):
-                tr, tc = divmod(p, 8)
-                left[p] = suh[br:br + 128, None].astype(np.float64) * h[:, tr * 16:(tr + 1) * 16]
-                right[p] = h[:, tc * 16:(tc + 1) * 16].T * svh[bc:bc + 128][None, :].astype(np.float64)
-            if row_weights is not None:
-                left *= np.sqrt(row_weights[br:br + 128])[None, :, None]
-            if col_weights is not None:
-                right *= np.sqrt(col_weights[bc:bc + 128])[None, None, :]
-            cache.append({"indices": indices, "left": left, "right": right,
-                          "a": left.transpose(0, 2, 1) @ left, "b": right @ right.transpose(0, 2, 1),
-                          "br": br, "bc": bc})
-    return cache
+
+    def make_block(br: int, bc: int) -> dict:
+        indices = np.asarray([((br // 16 + tr) * tile_cols + bc // 16 + tc)
+                              for tr in range(8) for tc in range(8)], dtype=np.int64)
+        left = np.empty((64, 128, 16), dtype=np.float64)
+        right = np.empty((64, 16, 128), dtype=np.float64)
+        for p in range(64):
+            tr, tc = divmod(p, 8)
+            left[p] = suh[br:br + 128, None].astype(np.float64) * h[:, tr * 16:(tr + 1) * 16]
+            right[p] = h[:, tc * 16:(tc + 1) * 16].T * svh[bc:bc + 128][None, :].astype(np.float64)
+        if row_weights is not None:
+            left *= np.sqrt(row_weights[br:br + 128])[None, :, None]
+        if col_weights is not None:
+            right *= np.sqrt(col_weights[bc:bc + 128])[None, None, :]
+        return {"indices": indices, "left": left, "right": right,
+                "a": left.transpose(0, 2, 1) @ left, "b": right @ right.transpose(0, 2, 1),
+                "br": br, "bc": bc}
+
+    jobs = [(br, bc) for br in range(0, rows, 128) for bc in range(0, cols, 128)]
+    if workers == 1:
+        return [make_block(br, bc) for br, bc in jobs]
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        return list(executor.map(lambda job: make_block(*job), jobs))
 
 
 def weighted_score(residual: np.ndarray, left: np.ndarray, right: np.ndarray,
@@ -172,10 +177,11 @@ def downstream_refinement(role: dict, selection: np.ndarray, states: np.ndarray,
                           full_states: np.ndarray, short_states: np.ndarray,
                           full_tiles: np.ndarray, short_tiles: np.ndarray,
                           down_original: np.ndarray | None, block_workers: int = 1,
-                          guard_original_mse: bool = True) -> dict:
+                          guard_original_mse: bool = True, cache_workers: int | None = None) -> dict:
     tile_indices = np.arange(len(selection))
     row_weights = normalized_mean_square(down_original, axis=0) if role["role"] in ("gate", "up") else None
-    cache = build_weighted_cache(role["suh"], role["svh"], *role["original"].shape, row_weights, None)
+    cache = build_weighted_cache(role["suh"], role["svh"], *role["original"].shape, row_weights, None,
+                                 workers=block_workers if cache_workers is None else cache_workers)
     return select_states(role["original"], full_states[selection, tile_indices],
                          short_states[selection, tile_indices], full_tiles[selection, tile_indices],
                          short_tiles[selection, tile_indices], selection, role["suh"], role["svh"], cache,

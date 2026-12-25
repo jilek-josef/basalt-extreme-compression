@@ -23,8 +23,10 @@ from checkpoint import bounded_imap
 from model_file import ENTRY, HEADER, HEADER_BYTES, ModelFile
 
 from ae_weight_screen import cache_directory, inverse_regularize, load_expert, reconstruction_metrics, untile
+import datafree_proxy_ablation as downstream_module
 from datafree_proxy_ablation import downstream_refinement
 from fp4_entropy import EXPERTS, LAYERS, ROLES, model_header
+from sparse_residual_v2_native import inverse_regularize as native_inverse_regularize
 from pair1_cosine_gpu import select_normalized_cuda
 from pair1_cosine_objective import select_normalized_tiles
 from sparse_residual_v2_fullpin_cuda import encode_natural as full_cuda_encode
@@ -85,6 +87,8 @@ def init_worker(base: str, base_offset: int, cache: str, baseline: str, baseline
     _GPU_SCORE = gpu_score
     _DOWNSTREAM_PROXY = downstream_proxy
     _DOWNSTREAM_WORKERS = downstream_workers
+    downstream_module.inverse_regularize = (lambda inner, suh, svh: native_inverse_regularize(inner, suh, svh, 16)) \
+        if downstream_proxy else inverse_regularize
 
 
 def decode_cached(states: np.ndarray) -> np.ndarray:
@@ -100,9 +104,9 @@ def select_downstream_proxy(role: dict, full: np.ndarray, short: np.ndarray,
     selection = np.zeros(len(short), dtype=np.int64)
     chosen = downstream_refinement(role, selection, short, short_tiles, full[None], short[None],
                                    full_tiles[None], short_tiles[None], down_original,
-                                   block_workers=_DOWNSTREAM_WORKERS, guard_original_mse=False)
+                                   block_workers=_DOWNSTREAM_WORKERS, guard_original_mse=False, cache_workers=4)
     rows, cols = role["original"].shape
-    baseline_public = inverse_regularize(untile(short_tiles, rows, cols), role["suh"], role["svh"])
+    baseline_public = native_inverse_regularize(untile(short_tiles, rows, cols), role["suh"], role["svh"], 16)
     baseline = reconstruction_metrics(role["original"], baseline_public)
     metrics = reconstruction_metrics(role["original"], chosen["public"])
     chosen.update({

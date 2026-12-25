@@ -87,7 +87,7 @@ class Pair1CosinePackTest(unittest.TestCase):
         chosen = {"states": states, "public": np.full_like(role["original"], 0.5),
                   "direction": "full_to_short", "accepted_full_to_short": 1, "accepted_short_to_full": 0}
         with patch.object(pack, "downstream_refinement", return_value=chosen), \
-                patch.object(pack, "inverse_regularize", side_effect=lambda inner, *args: inner):
+                patch.object(pack, "native_inverse_regularize", side_effect=lambda inner, *args: inner):
             selected = pack.select_downstream_proxy(role, states, states, tiles, tiles, role["original"])
         self.assertTrue(selected["original_mse_guard_would_reject"])
         self.assertGreater(selected["relative_mse"], selected["baseline_relative_mse"])
