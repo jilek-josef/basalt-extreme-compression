@@ -323,6 +323,30 @@ class DataFreeProxyTest(unittest.TestCase):
         np.testing.assert_array_equal(parallel["tiles"], serial["tiles"])
         np.testing.assert_array_equal(parallel["public"], serial["public"])
 
+    def test_proxy_only_guard_allows_weight_mse_regression(self):
+        original = np.full((128, 128), 2.0, dtype=np.float32)
+        suh = np.ones(128, dtype=np.float16)
+        svh = np.ones(128, dtype=np.float16)
+        states = np.zeros((64, 128), dtype=np.uint16)
+        tiles = np.ones((64, 256), dtype=np.float32)
+        selection = np.full(64, 2, dtype=np.int64)
+
+        def fake_direction(*args, **kwargs):
+            return {"states": states, "tiles": tiles, "public": np.zeros_like(original),
+                    "weighted_sse": 1.0, "accepted": 1}
+
+        with patch("datafree_proxy_ablation.weighted_direction", side_effect=fake_direction), \
+                patch("datafree_proxy_ablation.inverse_regularize", side_effect=lambda inner, *args: inner):
+            strict = select_states(original, states, states, tiles, tiles, selection, suh, svh, [],
+                                   np.ones(128), None, states, tiles, guard_original_mse=True)
+            proxy = select_states(original, states, states, tiles, tiles, selection, suh, svh, [],
+                                  np.ones(128), None, states, tiles, guard_original_mse=False)
+        self.assertEqual(strict["direction"], "baseline")
+        self.assertEqual(strict["accepted"], 0)
+        self.assertEqual(proxy["direction"], "full_to_short")
+        self.assertEqual(proxy["accepted_full_to_short"], 1)
+        np.testing.assert_array_equal(proxy["public"], np.zeros_like(original))
+
 
 if __name__ == "__main__":
     unittest.main()

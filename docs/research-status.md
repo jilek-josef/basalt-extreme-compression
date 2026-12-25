@@ -10,7 +10,7 @@ The current evidence covers experts **12051, 8298, 1001, and 7003**. Each has ga
 
 ## MORAX selection and projection
 
-MORAX is the original-MSE variable-rate PAIR1 candidate with guarded downstream refinement and compressed exact scales. The full-model MSE+cosine ablation was rejected and is not part of this codec. The current six-role encoder measurement is **9.7525 seconds per role**, projecting **124.83 hours (5.201 days)** for 46,080 roles, excluding model-wide I/O and role variation. Native variable-rate CPU/GPU integration must be validated before a final model can run; its completion time is not yet evidence-based. The 192 GB system tier leads, while a separate approximately 1.65-bpw configuration for 128 GB systems remains a sizing hypothesis pending measurement.
+MORAX is the original-MSE variable-rate PAIR1 candidate with guarded downstream refinement and compressed exact scales. **The first full-release target is an exact accounted 2.25-bpw cap**, with the existing 1.76 representation retained for downstream ablations and a separate approximately 1.65-bpw configuration for 128 GB systems. The full-model MSE+cosine ablation was rejected and is not part of this codec. The current six-role encoder measurement is **9.7525 seconds per role**, projecting **124.83 hours (5.201 days)** for 46,080 roles, excluding model-wide I/O and role variation; throughput at 2.25 must be measured separately. Native variable-rate CPU/GPU integration must be validated before a final model can run; its completion time is not yet evidence-based.
 
 ## Base codec: fixed PAIR1 with compressed scales
 

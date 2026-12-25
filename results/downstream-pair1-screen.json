@@ -1,0 +1,431 @@
+{
+  "method": "Fixed-n28 PAIR1 strict and proxy-only downstream refinement on the older compact representation",
+  "rate_n": 28,
+  "indices": [
+    12051,
+    8298,
+    1001,
+    7003
+  ],
+  "roles": [
+    "gate",
+    "up",
+    "down"
+  ],
+  "activation_calibration": false,
+  "text_calibration": false,
+  "full_model_kld_evaluated": false,
+  "rates_maps_and_scales_unchanged": true,
+  "experts": [
+    {
+      "index": 12051,
+      "roles": [
+        {
+          "role": "gate",
+          "baseline": {
+            "relative_mse": 0.09691163422848222,
+            "cosine": 0.9503098457150588
+          },
+          "variants": {
+            "strict": {
+              "relative_mse": 0.0960700984848676,
+              "cosine": 0.9507523696269301,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8987,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            },
+            "proxy_only": {
+              "relative_mse": 0.0960700984848676,
+              "cosine": 0.9507523696269301,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8987,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            }
+          }
+        },
+        {
+          "role": "up",
+          "baseline": {
+            "relative_mse": 0.09692035799652829,
+            "cosine": 0.9503052184088975
+          },
+          "variants": {
+            "strict": {
+              "relative_mse": 0.09611425881648009,
+              "cosine": 0.9507290508778548,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8532,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            },
+            "proxy_only": {
+              "relative_mse": 0.09611425881648009,
+              "cosine": 0.9507290508778548,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8532,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            }
+          }
+        },
+        {
+          "role": "down",
+          "baseline": {
+            "relative_mse": 0.09692414296725763,
+            "cosine": 0.9503032642611496
+          },
+          "variants": {
+            "strict": {
+              "relative_mse": 0.09611964031060537,
+              "cosine": 0.9507263660895225,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8395,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            },
+            "proxy_only": {
+              "relative_mse": 0.09611964031060537,
+              "cosine": 0.9507263660895225,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8395,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            }
+          }
+        }
+      ],
+      "full_expert_output_metrics": {
+        "baseline": {
+          "relative_mse": 0.26801623766804694,
+          "cosine": 0.8555704480399483
+        },
+        "strict": {
+          "relative_mse": 0.2664520347838316,
+          "cosine": 0.8564869736313254
+        },
+        "proxy_only": {
+          "relative_mse": 0.2664520347838316,
+          "cosine": 0.8564869736313254
+        }
+      }
+    },
+    {
+      "index": 8298,
+      "roles": [
+        {
+          "role": "gate",
+          "baseline": {
+            "relative_mse": 0.09692256543361835,
+            "cosine": 0.950304556163109
+          },
+          "variants": {
+            "strict": {
+              "relative_mse": 0.09607576250201152,
+              "cosine": 0.9507504313207708,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 9077,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            },
+            "proxy_only": {
+              "relative_mse": 0.09607576250201152,
+              "cosine": 0.9507504313207708,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 9077,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            }
+          }
+        },
+        {
+          "role": "up",
+          "baseline": {
+            "relative_mse": 0.09693371900567614,
+            "cosine": 0.950298990039433
+          },
+          "variants": {
+            "strict": {
+              "relative_mse": 0.09612735530818119,
+              "cosine": 0.9507235400568034,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8664,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            },
+            "proxy_only": {
+              "relative_mse": 0.09612735530818119,
+              "cosine": 0.9507235400568034,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8664,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            }
+          }
+        },
+        {
+          "role": "down",
+          "baseline": {
+            "relative_mse": 0.09700072693430714,
+            "cosine": 0.9502731010341697
+          },
+          "variants": {
+            "strict": {
+              "relative_mse": 0.09622279574973817,
+              "cosine": 0.950683164719328,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8062,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            },
+            "proxy_only": {
+              "relative_mse": 0.09622279574973817,
+              "cosine": 0.950683164719328,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8062,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            }
+          }
+        }
+      ],
+      "full_expert_output_metrics": {
+        "baseline": {
+          "relative_mse": 0.2615667577919024,
+          "cosine": 0.8595047043263104
+        },
+        "strict": {
+          "relative_mse": 0.2594633879706352,
+          "cosine": 0.8607399107305389
+        },
+        "proxy_only": {
+          "relative_mse": 0.2594633879706352,
+          "cosine": 0.8607399107305389
+        }
+      }
+    },
+    {
+      "index": 1001,
+      "roles": [
+        {
+          "role": "gate",
+          "baseline": {
+            "relative_mse": 0.09692700005235833,
+            "cosine": 0.9503026733368567
+          },
+          "variants": {
+            "strict": {
+              "relative_mse": 0.09603661278337924,
+              "cosine": 0.9507715130320585,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 9380,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            },
+            "proxy_only": {
+              "relative_mse": 0.09603661278337924,
+              "cosine": 0.9507715130320585,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 9380,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            }
+          }
+        },
+        {
+          "role": "up",
+          "baseline": {
+            "relative_mse": 0.09691996741454212,
+            "cosine": 0.9503053695475996
+          },
+          "variants": {
+            "strict": {
+              "relative_mse": 0.09607085355984718,
+              "cosine": 0.9507519539683885,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 9038,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            },
+            "proxy_only": {
+              "relative_mse": 0.09607085355984718,
+              "cosine": 0.9507519539683885,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 9038,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            }
+          }
+        },
+        {
+          "role": "down",
+          "baseline": {
+            "relative_mse": 0.09700850438249353,
+            "cosine": 0.9502689503077515
+          },
+          "variants": {
+            "strict": {
+              "relative_mse": 0.09622246124467411,
+              "cosine": 0.9506829716420826,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8196,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            },
+            "proxy_only": {
+              "relative_mse": 0.09622246124467411,
+              "cosine": 0.9506829716420826,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8196,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            }
+          }
+        }
+      ],
+      "full_expert_output_metrics": {
+        "baseline": {
+          "relative_mse": 0.26355580244488375,
+          "cosine": 0.8583047435076422
+        },
+        "strict": {
+          "relative_mse": 0.2610105333310177,
+          "cosine": 0.8597886418251683
+        },
+        "proxy_only": {
+          "relative_mse": 0.2610105333310177,
+          "cosine": 0.8597886418251683
+        }
+      }
+    },
+    {
+      "index": 7003,
+      "roles": [
+        {
+          "role": "gate",
+          "baseline": {
+            "relative_mse": 0.09692400201071148,
+            "cosine": 0.9503032671176587
+          },
+          "variants": {
+            "strict": {
+              "relative_mse": 0.09615479533193912,
+              "cosine": 0.9507077907293933,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8486,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            },
+            "proxy_only": {
+              "relative_mse": 0.09615479533193912,
+              "cosine": 0.9507077907293933,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8486,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            }
+          }
+        },
+        {
+          "role": "up",
+          "baseline": {
+            "relative_mse": 0.09689806914056262,
+            "cosine": 0.9503176238583209
+          },
+          "variants": {
+            "strict": {
+              "relative_mse": 0.0961316399042188,
+              "cosine": 0.9507210888082264,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8234,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            },
+            "proxy_only": {
+              "relative_mse": 0.0961316399042188,
+              "cosine": 0.9507210888082264,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 8234,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            }
+          }
+        },
+        {
+          "role": "down",
+          "baseline": {
+            "relative_mse": 0.09690215067379994,
+            "cosine": 0.9503149010216855
+          },
+          "variants": {
+            "strict": {
+              "relative_mse": 0.09613102127761303,
+              "cosine": 0.9507203167075194,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 7934,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            },
+            "proxy_only": {
+              "relative_mse": 0.09613102127761303,
+              "cosine": 0.9507203167075194,
+              "original_weight_mse_non_worse": true,
+              "direction": "full_to_short",
+              "accepted_full_to_short": 7934,
+              "accepted_short_to_full": 0,
+              "states_differ_from_baseline": true
+            }
+          }
+        }
+      ],
+      "full_expert_output_metrics": {
+        "baseline": {
+          "relative_mse": 0.26627547942285157,
+          "cosine": 0.8565955762882528
+        },
+        "strict": {
+          "relative_mse": 0.26431282989720867,
+          "cosine": 0.8577464836181505
+        },
+        "proxy_only": {
+          "relative_mse": 0.26431282989720867,
+          "cosine": 0.8577464836181505
+        }
+      }
+    }
+  ],
+  "mean_role_relative_mse": {
+    "baseline": 0.09693273668669482,
+    "strict": 0.09612310793946295,
+    "proxy_only": 0.09612310793946295
+  },
+  "mean_synthetic_output_mse_change_percent": {
+    "strict": -0.7726454768467922,
+    "proxy_only": -0.7726454768467922
+  },
+  "elapsed_seconds": 203.8147669439204
+}

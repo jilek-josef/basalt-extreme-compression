@@ -22,7 +22,8 @@ sys.path.insert(0, str(ROOT / "basalt" / "tools" / "convert"))
 from checkpoint import bounded_imap
 from model_file import ENTRY, HEADER, HEADER_BYTES, ModelFile
 
-from ae_weight_screen import cache_directory, load_expert
+from ae_weight_screen import cache_directory, inverse_regularize, load_expert, reconstruction_metrics, untile
+from datafree_proxy_ablation import downstream_refinement
 from fp4_entropy import EXPERTS, LAYERS, ROLES, model_header
 from pair1_cosine_gpu import select_normalized_cuda
 from pair1_cosine_objective import select_normalized_tiles
@@ -52,14 +53,16 @@ _OVERLAP = False
 _STRIDE = 1
 _LIMIT = EXPERT_COUNT
 _GPU_SCORE = False
+_DOWNSTREAM_PROXY = False
+_DOWNSTREAM_WORKERS = 8
 
 
 def init_worker(base: str, base_offset: int, cache: str, baseline: str, baseline_offset: int,
                 cosine_weight: float, overlap: bool = False, stride: int = 1, limit: int = EXPERT_COUNT,
-                gpu_score: bool = False) -> None:
+                gpu_score: bool = False, downstream_proxy: bool = False, downstream_workers: int = 8) -> None:
     global _BASE, _BASE_OFFSET, _CACHE, _BASELINE, _BASELINE_OFFSET, _COSINE_WEIGHT, _SHORT_ENCODER
     global _PAIR_TABLE, _PERMUTATION, _FULL_EXECUTOR, _SHORT_EXECUTOR, _PREFETCH_EXECUTOR, _PREFETCH, _OVERLAP
-    global _STRIDE, _LIMIT, _GPU_SCORE
+    global _STRIDE, _LIMIT, _GPU_SCORE, _DOWNSTREAM_PROXY, _DOWNSTREAM_WORKERS
     _BASE = Path(base)
     _BASE_OFFSET = base_offset
     _CACHE = Path(cache)
@@ -80,12 +83,40 @@ def init_worker(base: str, base_offset: int, cache: str, baseline: str, baseline
     _STRIDE = stride
     _LIMIT = limit
     _GPU_SCORE = gpu_score
+    _DOWNSTREAM_PROXY = downstream_proxy
+    _DOWNSTREAM_WORKERS = downstream_workers
 
 
 def decode_cached(states: np.ndarray) -> np.ndarray:
     restored = np.empty((len(states), 256), dtype=np.float32)
     restored[:, _PERMUTATION] = _PAIR_TABLE[states].reshape(len(states), 256)
     return restored
+
+
+def select_downstream_proxy(role: dict, full: np.ndarray, short: np.ndarray,
+                            full_tiles: np.ndarray, short_tiles: np.ndarray,
+                            down_original: np.ndarray) -> dict:
+    started = time.monotonic()
+    selection = np.zeros(len(short), dtype=np.int64)
+    chosen = downstream_refinement(role, selection, short, short_tiles, full[None], short[None],
+                                   full_tiles[None], short_tiles[None], down_original,
+                                   block_workers=_DOWNSTREAM_WORKERS, guard_original_mse=False)
+    rows, cols = role["original"].shape
+    baseline_public = inverse_regularize(untile(short_tiles, rows, cols), role["suh"], role["svh"])
+    baseline = reconstruction_metrics(role["original"], baseline_public)
+    metrics = reconstruction_metrics(role["original"], chosen["public"])
+    chosen.update({
+        "baseline_relative_mse": baseline["relative_mse"],
+        "baseline_cosine": baseline["cosine"],
+        "relative_mse": metrics["relative_mse"],
+        "cosine": metrics["cosine"],
+        "baseline_normalized_objective": 0.0,
+        "normalized_objective": 0.0,
+        "changed_tiles": int(np.count_nonzero(np.any(chosen["states"] != short, axis=1))),
+        "original_mse_guard_would_reject": baseline["relative_mse"] <= metrics["relative_mse"],
+        "selection_seconds": time.monotonic() - started,
+    })
+    return chosen
 
 
 def full_search(role: dict) -> tuple[np.ndarray, float]:
@@ -155,7 +186,13 @@ def encode_index(index: int) -> tuple[int, bytes, dict]:
         expected_scales = role["suh"].astype("<f2").tobytes() + role["svh"].astype("<f2").tobytes()
         if baseline_blob[scale_start:scale_start + len(expected_scales)] != expected_scales:
             raise ValueError(f"baseline scale mismatch for expert {index}, role {role['role']}")
-        if _GPU_SCORE:
+        if _DOWNSTREAM_PROXY:
+            decode_started = time.monotonic()
+            full_tiles = decode_cached(full)
+            short_tiles = decode_cached(short)
+            decode_seconds = time.monotonic() - decode_started
+            selected = select_downstream_proxy(role, full, short, full_tiles, short_tiles, roles[2]["original"])
+        elif _GPU_SCORE:
             decode_seconds = 0.0
             selected = select_normalized_cuda(role, full, short, _COSINE_WEIGHT,
                                               table=_PAIR_TABLE, permutation=_PERMUTATION)
@@ -184,6 +221,7 @@ def encode_index(index: int) -> tuple[int, bytes, dict]:
             "baseline_normalized_objective": selected["baseline_normalized_objective"],
             "normalized_objective": selected["normalized_objective"],
             "changed_tiles": selected["changed_tiles"],
+            "original_mse_guard_would_reject": selected.get("original_mse_guard_would_reject"),
             "selection_seconds": selected["selection_seconds"],
             "full_search_seconds": full_seconds,
             "short_search_seconds": short_seconds,
@@ -209,6 +247,8 @@ def encode_index(index: int) -> tuple[int, bytes, dict]:
         "baseline_normalized_objective": float(np.mean([r["baseline_normalized_objective"] for r in records])),
         "normalized_objective": float(np.mean([r["normalized_objective"] for r in records])),
         "changed_tiles": sum(r["changed_tiles"] for r in records),
+        "original_mse_guard_would_reject": (any(bool(r["original_mse_guard_would_reject"]) for r in records)
+                                             if _DOWNSTREAM_PROXY else None),
         "load_seconds": load_seconds,
         "baseline_read_seconds": baseline_read_seconds,
         "elapsed_seconds": time.monotonic() - started,
@@ -218,10 +258,12 @@ def encode_index(index: int) -> tuple[int, bytes, dict]:
 
 
 def worker_main(connection, base: str, base_offset: int, cache: str, baseline: str, baseline_offset: int,
-                cosine_weight: float, stride: int, limit: int, gpu_score: bool = False) -> None:
+                cosine_weight: float, stride: int, limit: int, gpu_score: bool = False,
+                downstream_proxy: bool = False, downstream_workers: int = 8) -> None:
     try:
         init_worker(base, base_offset, cache, baseline, baseline_offset, cosine_weight,
-                    overlap=True, stride=stride, limit=limit, gpu_score=gpu_score)
+                    overlap=True, stride=stride, limit=limit, gpu_score=gpu_score,
+                    downstream_proxy=downstream_proxy, downstream_workers=downstream_workers)
         connection.send({"type": "ready"})
         while True:
             index = connection.recv()
@@ -240,7 +282,7 @@ def worker_main(connection, base: str, base_offset: int, cache: str, baseline: s
 
 def overlapped_results(context, base: Path, base_offset: int, cache: Path, baseline: Path,
                        baseline_offset: int, cosine_weight: float, workers: int, start: int, stop: int,
-                       gpu_score: bool = False):
+                       gpu_score: bool = False, downstream_proxy: bool = False, downstream_workers: int = 8):
     processes = []
     connections = []
     pending = {}
@@ -251,7 +293,8 @@ def overlapped_results(context, base: Path, base_offset: int, cache: Path, basel
             parent, child = context.Pipe(duplex=True)
             process = context.Process(target=worker_main,
                                       args=(child, str(base), base_offset, str(cache), str(baseline),
-                                            baseline_offset, cosine_weight, workers, stop, gpu_score))
+                                            baseline_offset, cosine_weight, workers, stop, gpu_score,
+                                            downstream_proxy, downstream_workers))
             process.start()
             child.close()
             processes.append(process)
@@ -300,9 +343,10 @@ def overlapped_results(context, base: Path, base_offset: int, cache: Path, basel
 
 def threaded_results(base: Path, base_offset: int, cache: Path, baseline: Path,
                      baseline_offset: int, cosine_weight: float, workers: int, start: int, stop: int,
-                     gpu_score: bool = False):
+                     gpu_score: bool = False, downstream_proxy: bool = False, downstream_workers: int = 8):
     init_worker(str(base), base_offset, str(cache), str(baseline), baseline_offset, cosine_weight,
-                overlap=False, gpu_score=gpu_score)
+                overlap=False, gpu_score=gpu_score, downstream_proxy=downstream_proxy,
+                downstream_workers=downstream_workers)
     pack_states(np.zeros((1, 128), dtype=np.uint16), RATE_N, 2)
     with ThreadPoolExecutor(max_workers=workers) as executor:
         pending = {}
@@ -337,7 +381,8 @@ def write_checkpoint(path: Path, document: dict) -> None:
 
 def finalize(partial: Path, output: Path, mf: ModelFile, section_digest: bytes,
              baseline: Path, baseline_sha256: str, base: Path, cosine_weight: float,
-             experts: list[dict], overlap: bool = False, cpu_threads: int = 0, gpu_score: bool = False) -> dict:
+             experts: list[dict], overlap: bool = False, cpu_threads: int = 0, gpu_score: bool = False,
+             downstream_proxy: bool = False) -> dict:
     metadata = json.loads(mf.read("meta"))
     stats = {
         "format": "Fixed-n28 PAIR1 full/short normalized-tile MSE/cosine selection",
@@ -359,7 +404,16 @@ def finalize(partial: Path, output: Path, mf: ModelFile, section_digest: bytes,
         "mean_cosine": float(np.mean([e["mean_role_cosine"] for e in experts])),
         "mean_baseline_cosine": float(np.mean([e["baseline_mean_role_cosine"] for e in experts])),
         "changed_tiles": sum(e["changed_tiles"] for e in experts),
+        "downstream_proxy": downstream_proxy,
     }
+    if downstream_proxy:
+        stats["format"] = "Fixed-n28 PAIR1 proxy-only downstream refinement with original-MSE guard diagnostics"
+        stats["original_mse_guard_would_reject_roles"] = sum(
+            bool(role["original_mse_guard_would_reject"]) for expert in experts for role in expert["roles"])
+        stats["original_mse_guard_would_reject_experts"] = sum(
+            bool(expert["original_mse_guard_would_reject"]) for expert in experts)
+        stats["proxy_and_strict_identical_roles"] = sum(
+            not role["original_mse_guard_would_reject"] for expert in experts for role in expert["roles"])
     metadata["name"] = output.stem
     metadata["stq_datafree"] = stats
     meta_offset, meta_size, _ = mf.sections["meta"]
@@ -433,7 +487,8 @@ def build(args: argparse.Namespace) -> dict:
     previous_elapsed = 0.0
     if args.resume:
         checkpoint = json.loads(args.checkpoint.read_text())
-        if checkpoint["baseline_sha256"] != baseline_sha256 or checkpoint["cosine_weight"] != args.cosine_weight:
+        if (checkpoint["baseline_sha256"] != baseline_sha256 or checkpoint["cosine_weight"] != args.cosine_weight or
+                checkpoint.get("downstream_proxy", False) != args.downstream_proxy):
             raise ValueError("resume configuration differs from the checkpoint")
         next_index = checkpoint["next_index"]
         experts = checkpoint["experts"]
@@ -473,6 +528,7 @@ def build(args: argparse.Namespace) -> dict:
         "overlap": args.overlap,
         "cpu_threads": args.cpu_threads,
         "gpu_score": args.gpu_score,
+        "downstream_proxy": args.downstream_proxy,
         "baseline_sha256": baseline_sha256,
         "base": base.name,
         "baseline": baseline.name,
@@ -489,17 +545,20 @@ def build(args: argparse.Namespace) -> dict:
                 if args.cpu_threads:
                     results = threaded_results(base, base_offset, cache, baseline, expert_offset,
                                                args.cosine_weight, args.cpu_threads, next_index, args.limit,
-                                               gpu_score=args.gpu_score)
+                                               gpu_score=args.gpu_score, downstream_proxy=args.downstream_proxy,
+                                               downstream_workers=args.downstream_workers)
                 else:
                     results = overlapped_results(context, base, base_offset, cache, baseline, expert_offset,
                                                  args.cosine_weight, args.workers, next_index, args.limit,
-                                                 gpu_score=args.gpu_score)
+                                                 gpu_score=args.gpu_score, downstream_proxy=args.downstream_proxy,
+                                                 downstream_workers=args.downstream_workers)
                 stack.callback(results.close)
             else:
                 pool = stack.enter_context(context.Pool(
                     args.workers, initializer=init_worker,
                     initargs=(str(base), base_offset, str(cache), str(baseline), expert_offset, args.cosine_weight,
-                              args.overlap, 1, EXPERT_COUNT, args.gpu_score)))
+                              args.overlap, 1, EXPERT_COUNT, args.gpu_score, args.downstream_proxy,
+                              args.downstream_workers)))
                 pending = range(next_index, args.limit)
                 results = bounded_imap(pool, encode_index, pending, args.workers)
             for index, blob, summary in results:
@@ -530,7 +589,8 @@ def build(args: argparse.Namespace) -> dict:
             return document
         stats = finalize(partial, output, mf, digest.digest(), baseline, baseline_sha256,
                          base, args.cosine_weight, experts, overlap=args.overlap,
-                         cpu_threads=args.cpu_threads, gpu_score=args.gpu_score)
+                         cpu_threads=args.cpu_threads, gpu_score=args.gpu_score,
+                         downstream_proxy=args.downstream_proxy)
         document.update({"status": "complete", "full_model": next_index == EXPERT_COUNT,
                          "next_index": next_index, "stats": stats,
                          "elapsed_seconds": previous_elapsed + time.monotonic() - started})
@@ -555,12 +615,18 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--cpu-threads", type=int, default=0)
     parser.add_argument("--gpu-score", action="store_true")
+    parser.add_argument("--downstream-proxy-only", dest="downstream_proxy", action="store_true")
+    parser.add_argument("--downstream-workers", type=int, default=8)
     parser.add_argument("--overlap", action="store_true")
     parser.add_argument("--progress", type=int, default=16)
     parser.add_argument("--limit", type=int, default=EXPERT_COUNT)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--free-reserve-gib", type=float, default=8.0)
     args = parser.parse_args()
+    if args.downstream_proxy and args.gpu_score:
+        parser.error("--downstream-proxy-only uses CPU weighted scoring and cannot be combined with --gpu-score")
+    if args.downstream_workers < 1:
+        parser.error("--downstream-workers must be positive")
     result = build(args)
     print(json.dumps({"status": result["status"], "next_index": result["next_index"],
                       "full_model": result["full_model"], "elapsed_seconds": result["elapsed_seconds"]}, indent=2))

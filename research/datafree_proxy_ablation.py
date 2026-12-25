@@ -141,7 +141,7 @@ def select_states(original: np.ndarray, full_states: np.ndarray, short_states: n
                   suh: np.ndarray, svh: np.ndarray, cache: list[dict],
                   row_weights: np.ndarray | None, col_weights: np.ndarray | None,
                   baseline_states: np.ndarray | None = None, baseline_tiles: np.ndarray | None = None,
-                  block_workers: int = 1) -> dict:
+                  block_workers: int = 1, guard_original_mse: bool = True) -> dict:
     forward = weighted_direction(original, full_states, short_states, full_tiles, short_tiles,
                                  selection, suh, svh, cache, True, row_weights, col_weights, block_workers)
     chosen = forward
@@ -160,7 +160,8 @@ def select_states(original: np.ndarray, full_states: np.ndarray, short_states: n
             delta = delta * np.sqrt(col_weights)[None, :]
         baseline_sse = float(np.sum(delta * delta))
         candidate_delta = chosen["public"].astype(np.float64) - original.astype(np.float64)
-        if baseline_sse <= chosen["weighted_sse"] or float(np.sum(baseline_delta * baseline_delta)) <= float(np.sum(candidate_delta * candidate_delta)):
+        original_mse_regressed = float(np.sum(baseline_delta * baseline_delta)) <= float(np.sum(candidate_delta * candidate_delta))
+        if baseline_sse <= chosen["weighted_sse"] or (guard_original_mse and original_mse_regressed):
             chosen = {"states": baseline_states.copy(), "tiles": baseline_tiles.copy(), "public": public,
                       "weighted_sse": baseline_sse, "accepted": 0, "direction": "baseline",
                       "accepted_full_to_short": 0, "accepted_short_to_full": 0}
@@ -170,14 +171,16 @@ def select_states(original: np.ndarray, full_states: np.ndarray, short_states: n
 def downstream_refinement(role: dict, selection: np.ndarray, states: np.ndarray, tiles: np.ndarray,
                           full_states: np.ndarray, short_states: np.ndarray,
                           full_tiles: np.ndarray, short_tiles: np.ndarray,
-                          down_original: np.ndarray | None, block_workers: int = 1) -> dict:
+                          down_original: np.ndarray | None, block_workers: int = 1,
+                          guard_original_mse: bool = True) -> dict:
     tile_indices = np.arange(len(selection))
     row_weights = normalized_mean_square(down_original, axis=0) if role["role"] in ("gate", "up") else None
     cache = build_weighted_cache(role["suh"], role["svh"], *role["original"].shape, row_weights, None)
     return select_states(role["original"], full_states[selection, tile_indices],
                          short_states[selection, tile_indices], full_tiles[selection, tile_indices],
                          short_tiles[selection, tile_indices], selection, role["suh"], role["svh"], cache,
-                         row_weights, None, states, tiles, block_workers=block_workers)
+                         row_weights, None, states, tiles, block_workers=block_workers,
+                         guard_original_mse=guard_original_mse)
 
 
 def output_metrics(reference: np.ndarray, restored: np.ndarray) -> dict:
@@ -201,7 +204,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Data-free fixed-rate full-to-short proxy ablation")
     parser.add_argument("--index", type=int, choices=(12051, 8298, 1001, 7003))
     parser.add_argument("--role", choices=("gate", "up", "down"))
-    parser.add_argument("--objective", choices=("identity", "input_diag", "downstream", "downstream_gate_up"))
+    parser.add_argument("--objective", choices=("identity", "input_diag", "downstream", "downstream_gate_up", "downstream_proxy_only"))
     parser.add_argument("--output", type=Path, default=ROOT / "results" / "datafree-proxy-ablation.json")
     parser.add_argument("--baseline-template", default="alternative-codec-v2-combined-fixed-full-{index}-{role}-fixed.bin")
     parser.add_argument("--stream", type=Path)
@@ -225,6 +228,7 @@ def main() -> None:
             "input_diag": "Normalized original-column mean-square diagonal input covariance",
             "downstream": "Gate/up output-channel importance from down input-column mean-square; down uses identity",
             "downstream_gate_up": "The same gate/up output-channel importance, preserving the down stream exactly",
+            "downstream_proxy_only": "The downstream proxy must improve; original-weight MSE may regress",
         },
         "evaluation_inputs": "np.random.default_rng(90211 + index).standard_normal((512,2304), dtype=np.float32)",
         "activation_calibration": False,
@@ -235,7 +239,8 @@ def main() -> None:
         "custom_tables_used": False,
         "selection_guard": {
             "proxy_objective_must_improve": True,
-            "original_weight_mse_must_not_worsen": True,
+            "original_weight_mse_must_not_worsen": args.objective != "downstream_proxy_only",
+            "proxy_only_original_weight_mse_may_regress": args.objective == "downstream_proxy_only",
             "serialized_bytes_must_not_increase": True,
         },
         "results": [],
@@ -305,7 +310,7 @@ def main() -> None:
             for objective in objectives_to_run:
                 if objective == "input_diag":
                     col_weights = normalized_mean_square(role["original"], axis=0)
-                elif objective in ("downstream", "downstream_gate_up") and role_name in ("gate", "up"):
+                elif objective in ("downstream", "downstream_gate_up", "downstream_proxy_only") and role_name in ("gate", "up"):
                     row_weights = normalized_mean_square(originals["down"], axis=0)
                 else:
                     row_weights = None
@@ -331,7 +336,8 @@ def main() -> None:
                     chosen = select_states(role["original"], full_selected, short_selected,
                                            full_selected_tiles, short_selected_tiles, selection,
                                            role["suh"], role["svh"], cache, row_weights, col_weights,
-                                           baseline["states"], baseline["tiles"])
+                                           baseline["states"], baseline["tiles"],
+                                           guard_original_mse=objective != "downstream_proxy_only")
                 stream = serialize_with_scale_payload(chosen["states"], selection, flags, RATES,
                                                        baseline_scale_payload)
                 if len(stream) != len(baseline_stream):

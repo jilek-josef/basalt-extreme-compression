@@ -1,0 +1,8 @@
+{
+  "deleted_generated_fp4ecr_pack": "DeepSeek-V4.1-Flash-1214-FP4ECR-2.45.basalt",
+  "fp4ecr_sha256": "45b86c3ee6dd58e56f6e5de336a41ca0aac06741f6a1686e3f52f62afd9beb99",
+  "deleted_rejected_cosine_rows": true,
+  "cosine_rows_sha256_verified": true,
+  "seconds": 287.83891506306827,
+  "home_free_gib": 392.8612365722656
+}

@@ -79,6 +79,21 @@ class Pair1CosinePackTest(unittest.TestCase):
         self.assertEqual([row[0] for row in rows], list(range(10)))
         self.assertEqual([row[1] for row in rows], [bytes([index]) for index in range(10)])
 
+    def test_downstream_proxy_records_original_mse_guard_diagnostic(self):
+        role = {"role": "gate", "original": np.full((128, 128), 2.0, dtype=np.float32),
+                "suh": np.ones(128, dtype=np.float16), "svh": np.ones(128, dtype=np.float16)}
+        states = np.zeros((64, 128), dtype=np.uint16)
+        tiles = np.ones((64, 256), dtype=np.float32)
+        chosen = {"states": states, "public": np.full_like(role["original"], 0.5),
+                  "direction": "full_to_short", "accepted_full_to_short": 1, "accepted_short_to_full": 0}
+        with patch.object(pack, "downstream_refinement", return_value=chosen), \
+                patch.object(pack, "inverse_regularize", side_effect=lambda inner, *args: inner):
+            selected = pack.select_downstream_proxy(role, states, states, tiles, tiles, role["original"])
+        self.assertTrue(selected["original_mse_guard_would_reject"])
+        self.assertGreater(selected["relative_mse"], selected["baseline_relative_mse"])
+        self.assertEqual(selected["direction"], "full_to_short")
+        np.testing.assert_array_equal(selected["public"], chosen["public"])
+
     def test_finalize_rewinds_before_reading_header(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
