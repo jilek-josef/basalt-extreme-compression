@@ -6,7 +6,7 @@ Mechanical, weight-only compression experiments for DeepSeek-V4.1-Flash-1214. **
 
 ## Results at a glance
 
-**Current research candidate:** deterministic fixed-table PAIR1 with full/short searches, variable tile rates, guarded downstream state selection, and losslessly compressed scales. **The first full-release target is an exact accounted 2.25-bpw cap**; the existing 1.76 representation is used for downstream ablations. Across four complete experts the 1.76 candidate averages **0.095346 relative MSE**, **0.951135 cosine**, and **1.760067 effective bpw**, including maps, scales, framing, and padding.
+**Current research candidate:** deterministic fixed-table PAIR1 with full/short searches, variable tile rates, downstream state selection, and losslessly compressed scales. **The first full-release target is an exact accounted 2.25-bpw cap**; the existing 1.76 representation is used for downstream ablations. Across four complete experts the 1.76 candidate averages **0.095346 relative MSE**, **0.951135 cosine**, and **1.760067 effective bpw**, including maps, scales, framing, and padding.
 
 Relative MSE is `mean((W - W_hat)^2) / mean(W^2)` against the original weights; lower is better. Cosine is the original/reconstructed weight-vector cosine similarity; higher is better. These are weight metrics, distinct from token-level KLD below.
 

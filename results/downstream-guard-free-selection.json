@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-25",
+  "scope": "Fixed-n28 PAIR1 proxy-only full-model checkpoint",
+  "processed_experts": 2320,
+  "total_experts": 15360,
+  "processed_roles": 6960,
+  "total_roles": 46080,
+  "original_mse_guard_would_reject_roles": 0,
+  "proxy_fallback_baseline_restored_roles": 0,
+  "expert_byte_failures": 0,
+  "expert_bytes_each": 7785984,
+  "proxy_fallback_measurement": "A fallback restores the baseline; no role had both zero changed tiles and baseline-identical relative MSE.",
+  "decision": "Future MORAX NativeRoleEncoder runs may use explicit guard-free proxy-only downstream selection.",
+  "guard_free_behavior": {
+    "per_tile_improving_selection_retained": true,
+    "proxy_matrix_fallback": false,
+    "original_mse_matrix_fallback_and_diagnostic": false,
+    "byte_count_maps_and_scale_validation_retained": true
+  },
+  "active_pair1_run_changed": false,
+  "full_model_downstream_kld_top1_ppl": null,
+  "tests": {
+    "test_datafree_proxy_ablation": {"passed": 14, "failed": 0},
+    "test_pair1_cosine_pack": {"passed": 5, "failed": 0},
+    "stream_parity": "The guard-free NativeRoleEncoder test reproduces the guarded expected stream exactly and rejects any original-MSE diagnostic invocation."
+  }
+}

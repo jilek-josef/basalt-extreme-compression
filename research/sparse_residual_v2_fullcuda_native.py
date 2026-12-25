@@ -33,11 +33,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class NativeRoleEncoder:
     def __init__(self, workers: int = 24, scoring_workers: int = 8, transform_workers: int = 4,
-                 downstream: bool = False, downstream_workers: int = 1) -> None:
+                 downstream: bool = False, downstream_workers: int = 1,
+                 downstream_proxy_only: bool = False, downstream_guard_free: bool = False) -> None:
+        if downstream_guard_free and not (downstream and downstream_proxy_only):
+            raise ValueError("guard-free mode requires proxy-only downstream refinement")
         self.workers = workers
         self.scoring_workers = scoring_workers
         self.transform_workers = transform_workers
         self.downstream = downstream
+        self.proxy_only = downstream_proxy_only
+        self.guard_free = downstream_guard_free
         if downstream_workers < 1:
             raise ValueError("downstream_workers must be positive")
         self.downstream_workers = downstream_workers
@@ -188,7 +193,9 @@ class NativeRoleEncoder:
                 started = time.monotonic()
                 try:
                     return downstream_refinement(*args, **kwargs, down_original=down["original"],
-                                                 block_workers=getattr(self, "downstream_workers", 1))
+                                                 block_workers=getattr(self, "downstream_workers", 1),
+                                                 guard_original_mse=not getattr(self, "proxy_only", False),
+                                                 guard_proxy=not getattr(self, "guard_free", False))
                 finally:
                     self.record_profile("downstream_refinement", started)
         baseline = reference.read_bytes() if reference is not None else None
@@ -233,9 +240,10 @@ class NativeRoleEncoder:
             for key in ("selection", "custom", "suh", "svh"):
                 if not np.array_equal(baseline_decoded[key], candidate_decoded[key]):
                     raise ValueError(f"downstream refinement changed baseline {key}")
-            baseline_metrics = reconstruction_metrics(role["original"], baseline_decoded["public"])
-            if result["candidate_metrics"]["relative_mse"] > baseline_metrics["relative_mse"] + 1e-12:
-                raise ValueError("downstream refinement worsened original-weight MSE")
+            if not getattr(self, "guard_free", False):
+                baseline_metrics = reconstruction_metrics(role["original"], baseline_decoded["public"])
+                if result["candidate_metrics"]["relative_mse"] > baseline_metrics["relative_mse"] + 1e-12:
+                    raise ValueError("downstream refinement worsened original-weight MSE")
         document = {
             "index": index,
             "role": role_name,
@@ -271,6 +279,8 @@ class NativeRoleEncoder:
             "stream_sha256": hashlib.sha256(stream).hexdigest(),
             "candidate_relative_mse": result["candidate_metrics"]["relative_mse"],
             "candidate_cosine": result["candidate_metrics"]["cosine"],
+            "downstream_guard": ("guard_free" if getattr(self, "guard_free", False) else
+                                 "proxy_only" if getattr(self, "proxy_only", False) else "strict"),
         }
         if self.downstream:
             document.update({
@@ -296,11 +306,15 @@ def main() -> None:
     parser.add_argument("--expected-stream", type=Path)
     parser.add_argument("--downstream", action="store_true")
     parser.add_argument("--downstream-workers", type=int, default=8)
+    parser.add_argument("--downstream-proxy-only", action="store_true")
+    parser.add_argument("--downstream-guard-free", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--stream", type=Path, required=True)
     args = parser.parse_args()
     with NativeRoleEncoder(args.workers, args.scoring_workers, args.transform_workers,
-                           downstream=args.downstream, downstream_workers=args.downstream_workers) as encoder:
+                           downstream=args.downstream, downstream_workers=args.downstream_workers,
+                           downstream_proxy_only=args.downstream_proxy_only,
+                           downstream_guard_free=args.downstream_guard_free) as encoder:
         document = encoder.encode(args.index, args.role, args.reference, args.output, args.stream,
                                   expected_stream=args.expected_stream)
     print(json.dumps(document, indent=2), flush=True)

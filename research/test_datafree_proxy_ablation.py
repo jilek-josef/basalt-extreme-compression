@@ -179,6 +179,29 @@ class DataFreeProxyTest(unittest.TestCase):
         np.testing.assert_array_equal(decoded["suh"], suh.astype(np.float16))
         np.testing.assert_array_equal(decoded["svh"], svh.astype(np.float16))
 
+    def test_guard_free_selection_skips_both_matrix_fallbacks(self):
+        original = np.zeros((128, 128), dtype=np.float32)
+        states = np.zeros((64, 128), dtype=np.uint16)
+        tiles = np.zeros((64, 256), dtype=np.float32)
+        suh = np.ones(128, dtype=np.float16)
+        svh = np.ones(128, dtype=np.float16)
+        cache = build_weighted_cache(suh, svh, 128, 128, None, None)
+        candidate = {"states": states, "tiles": tiles, "public": np.ones_like(original),
+                     "weighted_sse": 1.0, "accepted": 1}
+        with patch("datafree_proxy_ablation.weighted_direction", return_value=candidate):
+            guarded = select_states(original, states, states, tiles, tiles,
+                                    np.zeros(64, dtype=np.int64), suh, svh, cache, None, None,
+                                    states, tiles, guard_original_mse=False)
+            with patch("datafree_proxy_ablation.inverse_regularize",
+                       side_effect=AssertionError("guard-free mode reconstructed the baseline")):
+                unguarded = select_states(original, states, states, tiles, tiles,
+                                          np.zeros(64, dtype=np.int64), suh, svh, cache, None, None,
+                                          states, tiles, guard_original_mse=False, guard_proxy=False)
+        self.assertEqual(guarded["direction"], "baseline")
+        self.assertEqual(unguarded["direction"], "full_to_short")
+        self.assertEqual(unguarded["weighted_sse"], 1.0)
+        np.testing.assert_array_equal(unguarded["public"], candidate["public"])
+
     def test_output_metrics_and_silu(self):
         x = np.array([-1.0, 0.0, 1.0], dtype=np.float32)
         np.testing.assert_allclose(silu(x), x / (1 + np.exp(-x)))
@@ -252,6 +275,34 @@ class DataFreeProxyTest(unittest.TestCase):
         self.assertTrue(document["baseline_maps_scales_and_bytes_verified"])
         self.assertTrue(document["scale_payload_preserved"])
         self.assertEqual(actual, expected_stream)
+        encoder.proxy_only = True
+        encoder.guard_free = True
+        guard_free_calls = []
+
+        def record_guard_free(*args, **kwargs):
+            guard_free_calls.append(kwargs)
+            return downstream_refinement(*args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as directory, \
+                patch("sparse_residual_v2_fullcuda_native.downstream_refinement", side_effect=record_guard_free), \
+                patch("sparse_residual_v2_fullcuda_native.reconstruction_metrics",
+                      side_effect=AssertionError("guard-free mode measured the original-MSE baseline")), \
+                patch("sparse_residual_v2_fullcuda_native.load_expert", return_value=roles), \
+                patch("sparse_residual_v2_fullcuda_native.combined.evaluate", side_effect=fake_evaluate):
+            directory = Path(directory)
+            reference = directory / "baseline.bin"
+            expected_path = directory / "expected.bin"
+            stream_path = directory / "candidate.bin"
+            reference.write_bytes(baseline)
+            expected_path.write_bytes(expected_stream)
+            document = encoder.encode(0, "gate", reference, directory / "result-guard-free.json", stream_path,
+                                      expected_stream=expected_path)
+            self.assertEqual(stream_path.read_bytes(), expected_stream)
+        self.assertEqual(document["downstream_guard"], "guard_free")
+        self.assertIsNone(document["baseline_metrics"])
+        self.assertTrue(document["baseline_maps_scales_and_bytes_verified"])
+        self.assertFalse(guard_free_calls[0]["guard_original_mse"])
+        self.assertFalse(guard_free_calls[0]["guard_proxy"])
 
     def test_native_baseline_encoder_preserves_reference_scale_payload(self):
         rng = np.random.default_rng(12051)

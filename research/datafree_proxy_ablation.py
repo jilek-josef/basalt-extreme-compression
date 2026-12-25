@@ -146,14 +146,15 @@ def select_states(original: np.ndarray, full_states: np.ndarray, short_states: n
                   suh: np.ndarray, svh: np.ndarray, cache: list[dict],
                   row_weights: np.ndarray | None, col_weights: np.ndarray | None,
                   baseline_states: np.ndarray | None = None, baseline_tiles: np.ndarray | None = None,
-                  block_workers: int = 1, guard_original_mse: bool = True) -> dict:
+                  block_workers: int = 1, guard_original_mse: bool = True,
+                  guard_proxy: bool = True) -> dict:
     forward = weighted_direction(original, full_states, short_states, full_tiles, short_tiles,
                                  selection, suh, svh, cache, True, row_weights, col_weights, block_workers)
     chosen = forward
     chosen["direction"] = "full_to_short"
     chosen["accepted_full_to_short"] = forward["accepted"]
     chosen["accepted_short_to_full"] = 0
-    if baseline_states is not None or baseline_tiles is not None:
+    if (baseline_states is not None or baseline_tiles is not None) and (guard_proxy or guard_original_mse):
         if baseline_states is None or baseline_tiles is None:
             raise ValueError("baseline states and tiles must be supplied together")
         public = inverse_regularize(untile(baseline_tiles, *original.shape), suh, svh)
@@ -164,9 +165,12 @@ def select_states(original: np.ndarray, full_states: np.ndarray, short_states: n
         if col_weights is not None:
             delta = delta * np.sqrt(col_weights)[None, :]
         baseline_sse = float(np.sum(delta * delta))
-        candidate_delta = chosen["public"].astype(np.float64) - original.astype(np.float64)
-        original_mse_regressed = float(np.sum(baseline_delta * baseline_delta)) <= float(np.sum(candidate_delta * candidate_delta))
-        if baseline_sse <= chosen["weighted_sse"] or (guard_original_mse and original_mse_regressed):
+        if guard_original_mse:
+            candidate_delta = chosen["public"].astype(np.float64) - original.astype(np.float64)
+            original_mse_regressed = (float(np.sum(baseline_delta * baseline_delta)) <=
+                                      float(np.sum(candidate_delta * candidate_delta)))
+        if ((guard_proxy and baseline_sse <= chosen["weighted_sse"]) or
+                (guard_original_mse and original_mse_regressed)):
             chosen = {"states": baseline_states.copy(), "tiles": baseline_tiles.copy(), "public": public,
                       "weighted_sse": baseline_sse, "accepted": 0, "direction": "baseline",
                       "accepted_full_to_short": 0, "accepted_short_to_full": 0}
@@ -177,7 +181,8 @@ def downstream_refinement(role: dict, selection: np.ndarray, states: np.ndarray,
                           full_states: np.ndarray, short_states: np.ndarray,
                           full_tiles: np.ndarray, short_tiles: np.ndarray,
                           down_original: np.ndarray | None, block_workers: int = 1,
-                          guard_original_mse: bool = True, cache_workers: int | None = None) -> dict:
+                          guard_original_mse: bool = True, cache_workers: int | None = None,
+                          guard_proxy: bool = True) -> dict:
     tile_indices = np.arange(len(selection))
     row_weights = normalized_mean_square(down_original, axis=0) if role["role"] in ("gate", "up") else None
     cache = build_weighted_cache(role["suh"], role["svh"], *role["original"].shape, row_weights, None,
@@ -186,7 +191,7 @@ def downstream_refinement(role: dict, selection: np.ndarray, states: np.ndarray,
                          short_states[selection, tile_indices], full_tiles[selection, tile_indices],
                          short_tiles[selection, tile_indices], selection, role["suh"], role["svh"], cache,
                          row_weights, None, states, tiles, block_workers=block_workers,
-                         guard_original_mse=guard_original_mse)
+                         guard_original_mse=guard_original_mse, guard_proxy=guard_proxy)
 
 
 def output_metrics(reference: np.ndarray, restored: np.ndarray) -> dict:
