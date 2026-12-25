@@ -1,6 +1,6 @@
 # Basalt extreme compression research
 
-Mechanical, weight-only compression experiments for DeepSeek-V4.1-Flash-1214. The current candidate is a deterministic **downstream-refined fixed-table PAIR1** codec with full/short trellis searches, variable per-tile rates, and losslessly compressed FP16 scales.
+Mechanical, weight-only compression experiments for DeepSeek-V4.1-Flash-1214. **MORAX** is the selected original-MSE candidate: a deterministic downstream-refined fixed-table PAIR1 codec with full/short trellis searches, variable per-tile rates, and losslessly compressed FP16 scales.
 
 **Status: research code and partial measurements, not a finished model pack.** Four complete experts have been decoded and measured. The current codec has no full-model KLD, top-token agreement, perplexity, memory, or inference-speed result yet.
 
@@ -14,7 +14,7 @@ Relative MSE is `mean((W - W_hat)^2) / mean(W^2)` against the original weights; 
 
 | Version | Weights evaluated | Expert bpw ↓ | Relative MSE ↓ | Cosine ↑ | Full-pack GiB |
 |---|---|---:|---:|---:|---:|
-| **Latest: downstream-refined PAIR1 + compressed scales** | 4 experts, 12 matrices | **1.7600669** | **0.095345901** | **0.951134675** | Not encoded |
+| **MORAX: downstream-refined PAIR1 + compressed scales** | 4 experts, 12 matrices | **1.7600669** | **0.095345901** | **0.951134675** | Not encoded |
 | Previous: variable full/short PAIR1 + compressed scales | Same 4 experts | 1.7600669 | 0.095353035 | 0.951130826 | — |
 | Previous: variable full/short PAIR1 + raw scales | Same 4 experts | 1.7600684 | 0.095747242 | 0.950923691 | — |
 | Compact PAIR1 pack | All routed experts | 1.7600694 | 0.096950472 | 0.950292604 | 318.11 |
