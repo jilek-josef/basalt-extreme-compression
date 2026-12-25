@@ -21,7 +21,6 @@ from sparse_residual_v2_variable_rate import (all_exact_option_deltas, encode_ra
                                                optimize_selection)
 from stq import tile_codewords
 from stq_datafree import TileEncoder, all_tiles
-from pair1_tables import fixed_codebooks
 
 RATES = np.asarray([24, 26, 28, 30, 32], dtype=np.int64)
 SHARED_BYTES = 5 * 262144
@@ -29,6 +28,7 @@ SHARED_BPW = 8 * SHARED_BYTES / (LAYERS * EXPERTS * EXPERT_WEIGHTS)
 SHARED_BYTES_PER_MATRIX = SHARED_BYTES / (LAYERS * EXPERTS)
 search_executor = None
 natural_encode = None
+TARGET_BPW = None
 
 
 def public_for_tiles(role: dict, ids: np.ndarray, restored: np.ndarray) -> np.ndarray:
@@ -75,7 +75,8 @@ def region_metrics(selected: dict, public: np.ndarray) -> dict:
 
 def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool, block_count: int,
              index: int, cache_dir: Path | None = None, stream_path: Path | None = None,
-             state_refiner=None, allow_original_mse_regression: bool = False) -> dict:
+             state_refiner=None, allow_original_mse_regression: bool = False, lean_refiner=None,
+             container_reserved_bytes: int = 0) -> dict:
     if block_count == 0:
         ids = np.arange(len(role["tiles"]), dtype=np.int64)
         selected = {"tiles": role["tiles"], "ids": ids,
@@ -174,17 +175,17 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
                         current_tiles[sample], tile_options[ri, path, sample][None, :])[0]
         return output
 
-    full28 = int(np.flatnonzero(RATES == 28)[0])
+    base_option = len(RATES) // 2
     starts = []
     for start_path, other_path in ((0, 1), (1, 0)):
-        initial_selection = np.full(tile_count, full28, dtype=np.int64)
+        initial_selection = np.full(tile_count, base_option, dtype=np.int64)
         initial_paths = np.full(tile_count, start_path, dtype=np.int64)
         _, current_tiles, current_public, _ = reconstruct(initial_selection, initial_paths)
-        change = deltas(current_tiles, current_public, 2, (full28, other_path))[:, 0, 0]
+        change = deltas(current_tiles, current_public, 2, (base_option, other_path))[:, 0, 0]
         initial_paths[change < 0] = other_path
         starts.append(reconstruct(initial_selection, initial_paths))
     states, tiles, public, metrics = min(starts, key=lambda item: item[3]["sse"])
-    selection = np.full(tile_count, full28, dtype=np.int64)
+    selection = np.full(tile_count, base_option, dtype=np.int64)
     paths = np.full(tile_count, int(np.argmin([start[3]["sse"] for start in starts])), dtype=np.int64)
     baseline_history = []
     unchanged_deltas = None
@@ -206,10 +207,19 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
     np.testing.assert_array_equal(baseline_decoded["tiles"], tiles)
     np.testing.assert_array_equal(baseline_decoded["public"], public)
     baseline_bytes = len(baseline_stream)
+    if TARGET_BPW is not None:
+        baseline_bytes = min(baseline_bytes, int(np.floor(selected["original"].size * TARGET_BPW / 8)))
+    baseline_bytes -= container_reserved_bytes
+    if baseline_bytes <= 0:
+        raise ValueError("container reservation leaves no payload budget")
     baseline_metrics = region_metrics(selected, public)
     scale_payload = role.get("scale_payload")
     if scale_payload is None:
         scale_payload = zlib.compress(role["suh"].astype("<f2").tobytes() + role["svh"].astype("<f2").tobytes(), 9)
+    initial_flags = (paths == 2).astype(np.int64)
+    initial_stream = serialize_custom_stream(states, selection, initial_flags, RATES, role["suh"], role["svh"],
+                                             scale_payload=scale_payload)
+    have_bounded_candidate = len(initial_stream) + shared_bytes_per_matrix <= baseline_bytes
     candidate_history = []
     for iteration in range(3):
         if unchanged_deltas is not None:
@@ -234,13 +244,33 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
         candidate_history.append({"iteration": iteration + 1, **new_metrics,
                                   "custom_tiles": int(custom_flags.sum()), "total_accounted_bytes": total_bytes,
                                   "flag_map_bytes": len(flag_data)})
-        if new_metrics["sse"] >= metrics["sse"] - 1e-12 or total_bytes > baseline_bytes:
+        if total_bytes > baseline_bytes or (have_bounded_candidate and new_metrics["sse"] >= metrics["sse"] - 1e-12):
             break
         states, tiles, public, metrics = new_states, new_tiles, new_public, new_metrics
         selection, paths = new_selection, selected_paths
+        have_bounded_candidate = True
+    if not have_bounded_candidate:
+        raise RuntimeError("no candidate fits the hard byte cap")
     custom_flags = (paths == 2).astype(np.int64)
     refinement_report = None
     unrefined_stream = None
+    if lean_refiner is not None:
+        if block_count != 0 or allow_custom or state_refiner is not None:
+            raise ValueError("lean refinement requires a complete fixed-table matrix and no other refiner")
+        bounded_metrics = metrics
+        refined = lean_refiner(role=role, rates=RATES, codebooks=codebooks, selection=selection,
+                               states=states, tiles=tiles, public=public, metrics=metrics,
+                               state_options=state_options, tile_options=tile_options,
+                               reconstruct=reconstruct, deltas=deltas, optimize_selection=optimize_selection,
+                               scale_payload=scale_payload, baseline_bytes=baseline_bytes,
+                               measure=lambda candidate_public: region_metrics(selected, candidate_public))
+        states, tiles, public = refined["states"], refined["tiles"], refined["public"]
+        selection = refined["selection"]
+        custom_flags = np.zeros(tile_count, dtype=np.int64)
+        metrics = region_metrics(selected, public)
+        if metrics["sse"] > bounded_metrics["sse"] + 1e-12:
+            raise AssertionError("lean refinement regressed bounded original-weight MSE")
+        refinement_report = refined["report"]
     if state_refiner is not None:
         if block_count != 0 or allow_custom:
             raise ValueError("state refinement requires a complete fixed-table matrix")
@@ -272,6 +302,8 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
         serialized_stream_path = str(stream_path)
         serialized_stream_sha256 = hashlib.sha256(stream).hexdigest()
     candidate_bytes = len(stream) + shared_bytes_per_matrix
+    if candidate_bytes > baseline_bytes:
+        raise AssertionError("candidate exceeds the hard byte cap")
     candidate_metrics = region_metrics(selected, decoded["public"])
     result = {"baseline_metrics": baseline_metrics, "baseline_bytes": baseline_bytes,
             "baseline_roundtrip": True, "baseline_history": baseline_history,
@@ -283,6 +315,9 @@ def evaluate(role: dict, codebooks: np.ndarray, workers: int, allow_custom: bool
             "raw_scale_bytes": role["suh"].nbytes + role["svh"].nbytes,
             "representation_map_bytes": len(flag_data), "allocation_history": candidate_history,
             "within_baseline_bytes": candidate_bytes <= baseline_bytes,
+            "target_bpw": TARGET_BPW,
+            "rate_alphabet": RATES.tolist(),
+            "byte_cap": baseline_bytes,
             "fully_accounted_bounded_win": candidate_bytes <= baseline_bytes and
             candidate_metrics["sse"] < baseline_metrics["sse"]}
     if refinement_report is not None:
@@ -298,15 +333,13 @@ def main() -> None:
     parser.add_argument("--representations", choices=("both", "fixed", "custom"), default="both")
     parser.add_argument("--workers", type=int, default=12)
     parser.add_argument("--cache-dir", type=Path, default=Path("research"))
-    parser.add_argument("--codebooks", type=Path, default=Path("research/alternative_codec_v2_combined_codebooks.npy"),
-                        help="Generated custom-table file; only used with custom representations")
     parser.add_argument("--output", type=Path, default=Path("results/alternative-codec-v2-combined-gate.json"))
     args = parser.parse_args()
     started = time.monotonic()
     root = Path(__file__).resolve().parents[1]
     model = root / "models" / "base" / "DeepSeek-V4.1-Flash-1214-01.basalt"
     offset = model_header(model)["sections"]["experts"]["offset"]
-    codebooks = fixed_codebooks() if args.representations == "fixed" else np.load(args.codebooks)
+    codebooks = np.load(root / "research" / "alternative_codec_v2_combined_codebooks.npy")
     output = {"method": "Matched-rate custom pair tables inside full/short variable-rate PAIR1 with charged representation maps",
               "shared_codebook_bytes": SHARED_BYTES, "shared_bpw": SHARED_BPW,
               "activation_calibration": False, "text_calibration": False, "routing_calibration": False,

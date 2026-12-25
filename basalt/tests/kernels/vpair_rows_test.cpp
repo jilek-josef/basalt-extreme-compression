@@ -41,7 +41,7 @@ void activation(int n_in, std::vector<int16_t>& qi, std::vector<float>& d) {
 void write_u32(std::ofstream& output, uint32_t value) { output.write(reinterpret_cast<const char*>(&value), 4); }
 void write_u64(std::ofstream& output, uint64_t value) { output.write(reinterpret_cast<const char*>(&value), 8); }
 
-void write_vpair(const std::string& path, bool mixed) {
+void write_vpair(const std::string& path, bool mixed, int first_rate = 24) {
     constexpr int rows = 128, cols = 128, tiles = 64;
     std::ofstream output(path, std::ios::binary);
     output.write("VPAIR001", 8);
@@ -49,13 +49,15 @@ void write_vpair(const std::string& path, bool mixed) {
     write_u32(output, cols);
     write_u32(output, tiles);
     write_u32(output, 5);
-    output.write("\x18\x1a\x1c\x1e\x20\x00\x00\x00", 8);
+    const uint8_t alphabet[8] = {uint8_t(first_rate), uint8_t(first_rate + 2), uint8_t(first_rate + 4),
+                                 uint8_t(first_rate + 6), uint8_t(first_rate + 8), 0, 0, 0};
+    output.write(reinterpret_cast<const char*>(alphabet), 8);
     for (int tile = 0; tile < tiles; ++tile) {
         const uint8_t option = mixed ? tile % 5 : 2;
         output.write(reinterpret_cast<const char*>(&option), 1);
     }
     for (int option = 0; option < 5; ++option) {
-        const int rate = 24 + 2 * option;
+        const int rate = first_rate + 2 * option;
         std::vector<uint32_t> indices;
         for (int pair = 0; pair < rows / 32; ++pair) {
             for (int kt = 0; kt < cols / 16; ++kt) {
@@ -262,6 +264,18 @@ void self_test() {
     require(vpair_rows_file(path.c_str(), qi.data(), d.data(), 9, output.data(), &workspace, error, sizeof error) != 0,
             "oversized token call accepted");
     std::printf("vpair_rows_test: mixed-rate C API passed, workspace %zu bytes\n", workspace);
+    const std::string alternate_path = "vpair_alternate_test.vpair";
+    write_vpair(alternate_path, true, 32);
+    cpu::VpairMatrix alternate = cpu::vpair_read(alternate_path);
+    require(alternate.data[24] == 32 && alternate.data[25] == 34 && alternate.data[26] == 36 &&
+            alternate.data[27] == 38 && alternate.data[28] == 40, "32-40 alphabet rejected");
+    workspace = 0;
+    if (vpair_rows_file(alternate_path.c_str(), qi.data(), d.data(), 2, output.data(), &workspace, error, sizeof error) != 0 ||
+        workspace == 0) {
+        std::fprintf(stderr, "vpair_rows_file alternate alphabet failed: %s\n", error);
+        std::abort();
+    }
+    std::printf("vpair_rows_test: 32-40 alphabet and row execution passed\n");
     const std::string constant_path = "vpair_constant_test.vpair";
     write_vpair(constant_path, false);
     cpu::VpairMatrix matrix = cpu::vpair_read(constant_path);
@@ -295,6 +309,7 @@ void self_test() {
     constant_rate_tests();
     randomized_tests();
     std::remove(path.c_str());
+    std::remove(alternate_path.c_str());
     std::remove(constant_path.c_str());
 }
 

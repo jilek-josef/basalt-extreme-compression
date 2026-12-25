@@ -1,0 +1,15 @@
+{
+  "stream_name": "morax-2.25-native-lean-gpu-decode-12051-gate.bin",
+  "stream_sha256": "ee01827b1d7ac023ee362e1c401be31a88118caba67ae47b09ebaaa619f3c6ef",
+  "rows": 5120,
+  "cols": 2304,
+  "rate_alphabet": [32, 34, 36, 38, 40],
+  "native_full_matrix_reconstruction_bitwise": true,
+  "native_fp16_scales_bitwise": true,
+  "native_alphabet_and_row_execution_verified": true,
+  "vpair_rows_test_passed": true,
+  "blockwise_workspace_bytes": 4147712,
+  "row_api_workspace_bytes": 4156760,
+  "decode_ms": 574.967,
+  "scope": "Standalone native compressed-stream reconstruction and row execution; no full-model inference-speed claim"
+}

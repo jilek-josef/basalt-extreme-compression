@@ -13,10 +13,14 @@ import numpy as np
 
 import alternative_codec_v2_combined as combined
 import alternative_codec_v2_combined_codec as combined_codec
+from alternative_codec_v2_mixed_rates import fixed_codebooks as generate_fixed_codebooks
 import sparse_residual_v2_path_codec as path_codec
 import sparse_residual_v2_variable_rate as variable
 from ae_weight_screen import cache_directory, load_expert, reconstruction_metrics
+import datafree_proxy_ablation as downstream_module
 from datafree_proxy_ablation import downstream_refinement
+from morax_lean import refine as lean_refine
+from morax_decode import decode_states as gpu_decode_states
 from fp4_entropy import model_header
 from sparse_residual_v2_cached_scoring import build_operator_cache, parallel_all_exact_option_deltas
 from sparse_residual_v2_fullpin_cuda import encode as full_cuda_encode
@@ -26,7 +30,6 @@ from sparse_residual_v2_native import (lagrangian_selection, native_scoring_comp
                                        parallel_score_blocks, repair_selection)
 from stq import pair_decode, tensor_core_perm
 from stq_datafree import TileEncoder
-from pair1_tables import fixed_codebooks
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,28 +37,45 @@ ROOT = Path(__file__).resolve().parents[1]
 class NativeRoleEncoder:
     def __init__(self, workers: int = 24, scoring_workers: int = 8, transform_workers: int = 4,
                  downstream: bool = False, downstream_workers: int = 1,
-                 downstream_proxy_only: bool = False, downstream_guard_free: bool = False) -> None:
+                 target_bpw: float | None = None, downstream_proxy_only: bool = False,
+                 downstream_guard_free: bool = False, morax_lean: bool = False,
+                 container_reserved_bytes: int = 0, gpu_decode: bool = False) -> None:
+        if container_reserved_bytes < 0:
+            raise ValueError("container_reserved_bytes must be nonnegative")
+        self.container_reserved_bytes = container_reserved_bytes
+        self.gpu_decode = gpu_decode
+        if morax_lean and (downstream or downstream_proxy_only or downstream_guard_free):
+            raise ValueError("MORAX lean mode is independent of the older downstream modes")
         if downstream_guard_free and not (downstream and downstream_proxy_only):
             raise ValueError("guard-free mode requires proxy-only downstream refinement")
         self.workers = workers
         self.scoring_workers = scoring_workers
         self.transform_workers = transform_workers
         self.downstream = downstream
-        self.proxy_only = downstream_proxy_only
-        self.guard_free = downstream_guard_free
+        self.morax_lean = morax_lean
         if downstream_workers < 1:
             raise ValueError("downstream_workers must be positive")
+        if target_bpw is not None and (not np.isfinite(target_bpw) or target_bpw <= 0):
+            raise ValueError("target_bpw must be finite and positive")
+        self.target_bpw = target_bpw
+        self.proxy_only = downstream_proxy_only
+        self.guard_free = downstream_guard_free
+        center = 28 if target_bpw is None else min(max(2 * int(round(target_bpw * 8)), 28), 60)
+        combined.RATES = np.arange(center - 4, center + 5, 2, dtype=np.int64)
+        combined.TARGET_BPW = target_bpw
+        self.rates = combined.RATES.copy()
         self.downstream_workers = downstream_workers
         self.native_scoring = native_scoring_compatible()
         self.executor = ThreadPoolExecutor(max_workers=scoring_workers)
         self.search_executor = ThreadPoolExecutor(max_workers=2)
-        self.codebooks = fixed_codebooks()
+        self.codebooks = (generate_fixed_codebooks(self.rates) if target_bpw is not None else
+                          np.load(ROOT / "research" / "alternative_codec_v2_combined_codebooks.npy"))
         self.model = ROOT / "models" / "base" / "DeepSeek-V4.1-Flash-1214-01.basalt"
         self.expert_offset = model_header(self.model)["sections"]["experts"]["offset"]
         self.device_input = None
         self.permutation = tensor_core_perm()
         self.pair_tables = {int(rate): pair_decode(np.arange(65536, dtype=np.uint16), int(rate)).view("<f2").astype(np.float32)
-                            for rate in (24, 26, 28, 30, 32)}
+                            for rate in self.rates}
         self.short_encoder = TileEncoder(1, "cuda")
         self.normalization_seconds = 0.0
         self.cache_seconds = 0.0
@@ -84,8 +104,11 @@ class NativeRoleEncoder:
 
         def decode_cached(states: np.ndarray, rate_n: int) -> np.ndarray:
             started = time.monotonic()
-            restored = np.empty((len(states), 256), dtype=np.float32)
-            restored[:, self.permutation] = self.pair_tables[rate_n][states].reshape(len(states), 256)
+            if getattr(self, "gpu_decode", False):
+                restored = gpu_decode_states(states, rate_n, self.pair_tables[rate_n])
+            else:
+                restored = np.empty((len(states), 256), dtype=np.float32)
+                restored[:, self.permutation] = self.pair_tables[rate_n][states].reshape(len(states), 256)
             self.record_profile("decode_states", started)
             return restored
 
@@ -107,6 +130,9 @@ class NativeRoleEncoder:
         combined.inverse_regularize = lambda inner, suh, svh: native_inverse_regularize(
             inner, suh, svh, self.transform_workers)
         combined_codec.inverse_regularize = combined.inverse_regularize
+        if morax_lean:
+            downstream_module.inverse_regularize = combined.inverse_regularize
+            combined_codec.decode_states = combined.decode_states
         for name in ("inverse_regularize", "public_for_tiles", "region_metrics", "decode_custom_stream",
                      "decode_baseline_sample", "serialize_custom_stream"):
             setattr(combined, name, self.profiled(name, getattr(combined, name)))
@@ -179,11 +205,12 @@ class NativeRoleEncoder:
     def original_optimize(self):
         return variable.optimize_selection
 
-    def encode(self, index: int, role_name: str, reference: Path | None, output: Path, stream_path: Path,
-               expected_stream: Path | None = None) -> dict:
+    def encode(self, index: int, role_name: str, reference: Path | None, output: Path | None, stream_path: Path,
+               expected_stream: Path | None = None, roles: list[dict] | None = None) -> dict:
         role_started = time.monotonic()
         started = time.monotonic()
-        roles = load_expert(self.model, self.expert_offset, cache_directory(28), index, 28, True)
+        if roles is None:
+            roles = load_expert(self.model, self.expert_offset, cache_directory(28), index, 28, True)
         role = next(item for item in roles if item["role"] == role_name)
         refiner = None
         if self.downstream:
@@ -198,8 +225,20 @@ class NativeRoleEncoder:
                                                  guard_proxy=not getattr(self, "guard_free", False))
                 finally:
                     self.record_profile("downstream_refinement", started)
+        lean_refiner = None
+        if getattr(self, "morax_lean", False):
+            down = next(item for item in roles if item["role"] == "down")
+
+            def lean_refiner(**kwargs):
+                started = time.monotonic()
+                kwargs.pop("codebooks")
+                try:
+                    return lean_refine(**kwargs, down_original=down["original"], original_cache=self.cache,
+                                       workers=self.downstream_workers, cache_workers=self.transform_workers)
+                finally:
+                    self.record_profile("morax_lean_refinement", started)
         baseline = reference.read_bytes() if reference is not None else None
-        if baseline is None and not self.downstream:
+        if baseline is None and not self.downstream and not getattr(self, "morax_lean", False) and self.target_bpw is None:
             raise ValueError("a baseline reference is required when downstream refinement is disabled")
         if baseline is not None:
             scale_bytes = int.from_bytes(baseline[:4], "little")
@@ -221,16 +260,22 @@ class NativeRoleEncoder:
         self.profile_calls = {}
         before = resource.getrusage(resource.RUSAGE_SELF)
         started = time.monotonic()
+        evaluate_options = {"lean_refiner": lean_refiner} if getattr(self, "morax_lean", False) else {}
+        if getattr(self, "container_reserved_bytes", 0):
+            evaluate_options["container_reserved_bytes"] = self.container_reserved_bytes
         result = combined.evaluate(role, self.codebooks, self.workers, False, 0, index, None, stream_path,
                                    state_refiner=refiner,
-                                   allow_original_mse_regression=getattr(self, "guard_free", False))
+                                   allow_original_mse_regression=getattr(self, "guard_free", False),
+                                   **evaluate_options)
         after = resource.getrusage(resource.RUSAGE_SELF)
+        if not result["within_baseline_bytes"]:
+            raise ValueError("candidate exceeds the hard byte cap")
         wall = time.monotonic() - started
         stream = stream_path.read_bytes()
         expected = expected_stream.read_bytes() if expected_stream is not None else None
         if expected is not None and stream != expected:
             raise ValueError(f"expected downstream stream mismatch for {index} {role_name}")
-        if not self.downstream and stream != baseline:
+        if not self.downstream and not getattr(self, "morax_lean", False) and baseline is not None and stream != baseline:
             raise ValueError(f"cached full-CUDA stream mismatch for {index} {role_name}")
         baseline_metrics = None
         if self.downstream and baseline is not None:
@@ -258,6 +303,7 @@ class NativeRoleEncoder:
             "transform_workers": self.transform_workers,
             "persistent_scoring_executor": True,
             "native_block_scoring": self.native_scoring,
+            "gpu_decode": getattr(self, "gpu_decode", False),
             "persistent_cuda_workspaces": True,
             "cuda_tile_batch": 1024,
             "native_packing": True,
@@ -280,9 +326,19 @@ class NativeRoleEncoder:
             "stream_sha256": hashlib.sha256(stream).hexdigest(),
             "candidate_relative_mse": result["candidate_metrics"]["relative_mse"],
             "candidate_cosine": result["candidate_metrics"]["cosine"],
-            "downstream_guard": ("guard_free" if getattr(self, "guard_free", False) else
+            "target_bpw": getattr(self, "target_bpw", None),
+            "candidate_stream_bytes": result["candidate_stream_bytes"],
+            "byte_cap": result["byte_cap"],
+            "container_reserved_bytes": getattr(self, "container_reserved_bytes", 0),
+            "within_baseline_bytes": result["within_baseline_bytes"],
+            "rate_alphabet": getattr(self, "rates", combined.RATES).tolist(),
+            "downstream_guard": ("best_original_mse" if getattr(self, "morax_lean", False) else
+                                 "guard_free" if getattr(self, "guard_free", False) else
                                  "proxy_only" if getattr(self, "proxy_only", False) else "strict"),
+            "morax_lean": getattr(self, "morax_lean", False),
         }
+        if getattr(self, "morax_lean", False):
+            document["state_refinement"] = result.get("state_refinement")
         if self.downstream:
             document.update({
                 "downstream": True,
@@ -291,8 +347,9 @@ class NativeRoleEncoder:
                 "baseline_maps_scales_and_bytes_verified": baseline is not None,
                 "scale_payload_preserved": baseline is not None,
             })
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(document, indent=2) + "\n")
+        if output is not None:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(json.dumps(document, indent=2) + "\n")
         return document
 
 
@@ -307,15 +364,20 @@ def main() -> None:
     parser.add_argument("--expected-stream", type=Path)
     parser.add_argument("--downstream", action="store_true")
     parser.add_argument("--downstream-workers", type=int, default=8)
+    parser.add_argument("--target-bpw", type=float)
     parser.add_argument("--downstream-proxy-only", action="store_true")
     parser.add_argument("--downstream-guard-free", action="store_true")
+    parser.add_argument("--morax-lean", action="store_true")
+    parser.add_argument("--container-reserved-bytes", type=int, default=0)
+    parser.add_argument("--gpu-decode", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--stream", type=Path, required=True)
     args = parser.parse_args()
     with NativeRoleEncoder(args.workers, args.scoring_workers, args.transform_workers,
                            downstream=args.downstream, downstream_workers=args.downstream_workers,
-                           downstream_proxy_only=args.downstream_proxy_only,
-                           downstream_guard_free=args.downstream_guard_free) as encoder:
+                           target_bpw=args.target_bpw, downstream_proxy_only=args.downstream_proxy_only,
+                           downstream_guard_free=args.downstream_guard_free, morax_lean=args.morax_lean,
+                           container_reserved_bytes=args.container_reserved_bytes, gpu_decode=args.gpu_decode) as encoder:
         document = encoder.encode(args.index, args.role, args.reference, args.output, args.stream,
                                   expected_stream=args.expected_stream)
     print(json.dumps(document, indent=2), flush=True)

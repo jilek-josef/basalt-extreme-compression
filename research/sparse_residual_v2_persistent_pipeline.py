@@ -14,7 +14,8 @@ from pathlib import Path
 from sparse_residual_v2_pipeline_pair import GpuMonitor
 
 ROOT = Path(__file__).resolve().parents[1]
-ALL_JOBS = [(1001, "gate"), (7003, "gate"), (1001, "up"), (7003, "up"), (1001, "down"), (7003, "down")]
+ALL_JOBS = [(1001, "gate"), (7003, "gate"), (1001, "up"), (7003, "up"), (1001, "down"), (7003, "down"),
+            (12051, "gate"), (8298, "gate"), (12051, "up"), (8298, "up"), (12051, "down"), (8298, "down")]
 
 
 class RamMonitor:
@@ -44,13 +45,15 @@ class RamMonitor:
 
 
 def worker_main(slot: int, connection, workers: int, scoring_workers: int, transform_workers: int, run_name: str,
-                downstream: bool = False, downstream_workers: int = 8) -> None:
+                downstream: bool = False, downstream_workers: int = 8,
+                morax_lean: bool = False, target_bpw: float | None = None, gpu_decode: bool = False) -> None:
     started = time.monotonic()
     try:
         from sparse_residual_v2_fullcuda_native import NativeRoleEncoder
 
         with NativeRoleEncoder(workers, scoring_workers, transform_workers, downstream=downstream,
-                               downstream_workers=downstream_workers) as encoder:
+                               downstream_workers=downstream_workers,
+                               morax_lean=morax_lean, target_bpw=target_bpw, gpu_decode=gpu_decode) as encoder:
             connection.send({"type": "ready", "slot": slot, "startup_seconds": time.monotonic() - started})
             while True:
                 job = connection.recv()
@@ -59,7 +62,8 @@ def worker_main(slot: int, connection, workers: int, scoring_workers: int, trans
                 index, role = job
                 output = ROOT / "results" / f"sparse-residual-v2-persistent-{run_name}-{index}-{role}.json"
                 stream = ROOT / "results" / f"sparse-residual-v2-persistent-{run_name}-{index}-{role}-fixed.bin"
-                reference = ROOT / "results" / f"sparse-residual-v2-scale-{index}-{role}-fixed.bin"
+                reference = (None if morax_lean else
+                             ROOT / "results" / f"sparse-residual-v2-scale-{index}-{role}-fixed.bin")
                 expected = ROOT / "results" / f"datafree-downstream-heldout-{index}-{index}-{role}-downstream-fixed.bin"
                 result = encoder.encode(index, role, reference, output, stream,
                                         expected_stream=expected if downstream and expected.exists() else None)
@@ -70,9 +74,10 @@ def worker_main(slot: int, connection, workers: int, scoring_workers: int, trans
 
 def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_workers: int,
               output: Path, transform_workers: int = 4, downstream: bool = False,
-              downstream_workers: int = 8) -> dict:
-    if queue_size not in (2, 4, 6) or slots < 1 or slots > queue_size:
-        raise ValueError("queue size must be 2, 4 or 6 and slots must be in 1..queue_size")
+              downstream_workers: int = 8, morax_lean: bool = False,
+              target_bpw: float | None = None, gpu_decode: bool = False) -> dict:
+    if not 1 <= queue_size <= len(ALL_JOBS) or not 1 <= slots <= queue_size:
+        raise ValueError("queue size and slots must be in 1..len(ALL_JOBS), with slots <= queue size")
     context = mp.get_context("spawn")
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     monitor = GpuMonitor()
@@ -85,7 +90,7 @@ def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_
             parent, child = context.Pipe(duplex=True)
             process = context.Process(target=worker_main,
                                       args=(slot, child, workers, scoring_workers, transform_workers, run_name,
-                                            downstream, downstream_workers))
+                                            downstream, downstream_workers, morax_lean, target_bpw, gpu_decode))
             process.start()
             child.close()
             processes.append(process)
@@ -128,7 +133,8 @@ def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_
         rows = []
         for message in results:
             metrics = message["metrics"]
-            valid = metrics.get("validation_passed", False) if downstream else metrics["bit_identical_stream"]
+            valid = (metrics["within_baseline_bytes"] if morax_lean else
+                     metrics.get("validation_passed", False) if downstream else metrics["bit_identical_stream"])
             if not valid or not metrics["states_and_scales_exact"]:
                 raise ValueError("worker returned an invalid stream")
             rows.append({
@@ -145,6 +151,10 @@ def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_
                 "system_cpu_seconds": metrics["system_cpu_seconds"],
                 "max_rss_kib": metrics["max_rss_kib"],
                 "stream_sha256": metrics["stream_sha256"],
+                "candidate_relative_mse": metrics["candidate_relative_mse"],
+                "candidate_stream_bytes": metrics["candidate_stream_bytes"],
+                "byte_cap": metrics["byte_cap"],
+                "state_refinement": metrics.get("state_refinement"),
                 "states_scales_and_stream_exact": True,
                 "bit_identical_stream": metrics["bit_identical_stream"],
                 "validation_passed": True,
@@ -180,6 +190,10 @@ def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_
             "all_bit_identical_streams": all(row["bit_identical_stream"] is True for row in rows),
             "downstream": downstream,
             "downstream_workers": downstream_workers,
+            "morax_lean": morax_lean,
+            "target_bpw": target_bpw,
+            "gpu_decode": gpu_decode,
+            "power_limit_watts": 400,
             "roles": rows,
             "full_model_encoding_started": False,
         }
@@ -209,13 +223,18 @@ def run_queue(queue_size: int, slots: int, run_name: str, workers: int, scoring_
             process.join()
 
 
-def run_suite(workers: int, scoring_workers: int, output: Path, transform_workers: int = 4) -> dict:
+def run_suite(workers: int, scoring_workers: int, output: Path, transform_workers: int = 4,
+              downstream: bool = False, downstream_workers: int = 8,
+              morax_lean: bool = False, target_bpw: float | None = None, gpu_decode: bool = False) -> dict:
     configurations = [(2, 1), (2, 2), (4, 2), (4, 4), (6, 3), (6, 6)]
     runs = []
     for queue_size, slots in configurations:
-        name = f"q{queue_size:02d}-s{slots:02d}"
+        prefix = "morax-2.25-" if morax_lean and target_bpw == 2.25 else ""
+        name = f"{prefix}q{queue_size:02d}-s{slots:02d}"
         runs.append(run_queue(queue_size, slots, name, workers, scoring_workers,
-                              output.with_name(f"sparse-residual-v2-persistent-{name}.json"), transform_workers))
+                              output.with_name(f"sparse-residual-v2-persistent-{name}.json"), transform_workers,
+                              downstream=downstream, downstream_workers=downstream_workers,
+                              morax_lean=morax_lean, target_bpw=target_bpw, gpu_decode=gpu_decode))
         output.write_text(json.dumps({"status": "partial", "runs": runs}, indent=2) + "\n")
     best = min(runs, key=lambda run: run["seconds_per_role"])
     sequential = runs[0]
@@ -266,14 +285,20 @@ def main() -> None:
     parser.add_argument("--transform-workers", type=int, default=4)
     parser.add_argument("--downstream", action="store_true")
     parser.add_argument("--downstream-workers", type=int, default=8)
+    parser.add_argument("--morax-lean", action="store_true")
+    parser.add_argument("--target-bpw", type=float)
+    parser.add_argument("--gpu-decode", action="store_true")
     parser.add_argument("--output", type=Path, default=ROOT / "results" / "sparse-residual-v2-persistent-pipeline.json")
     args = parser.parse_args()
     if args.suite:
-        run_suite(args.workers, args.scoring_workers, args.output, args.transform_workers)
+        run_suite(args.workers, args.scoring_workers, args.output, args.transform_workers,
+                  downstream=args.downstream, downstream_workers=args.downstream_workers,
+                  morax_lean=args.morax_lean, target_bpw=args.target_bpw, gpu_decode=args.gpu_decode)
     else:
         output = args.output.with_name(f"sparse-residual-v2-persistent-{args.run_name}.json")
         run_queue(args.queue_size, args.slots, args.run_name, args.workers, args.scoring_workers, output,
-                  args.transform_workers, downstream=args.downstream, downstream_workers=args.downstream_workers)
+                  args.transform_workers, downstream=args.downstream, downstream_workers=args.downstream_workers,
+                  morax_lean=args.morax_lean, target_bpw=args.target_bpw, gpu_decode=args.gpu_decode)
 
 
 if __name__ == "__main__":

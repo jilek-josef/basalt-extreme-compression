@@ -1,0 +1,36 @@
+{
+  "status": "verified",
+  "expert_bytes": 9953267,
+  "length_table_bytes": 12,
+  "total_accounted_bytes": 9953279,
+  "expert_cap": 9953280,
+  "prefix_sha256_verified": true,
+  "decoded_roles_verified": 3,
+  "all_roles_improved_over_bounded_baseline": true,
+  "roles": [
+    {
+      "role": "gate",
+      "bytes": 3317756,
+      "relative_mse": 0.04983131024694054,
+      "baseline_relative_mse": 0.049942739736640006,
+      "cosine": 0.9747985114853709,
+      "selected_candidate": "post_joint_identity"
+    },
+    {
+      "role": "up",
+      "bytes": 3317755,
+      "relative_mse": 0.04984870075225629,
+      "baseline_relative_mse": 0.049933627622397066,
+      "cosine": 0.9747903884242513,
+      "selected_candidate": "post_joint_identity"
+    },
+    {
+      "role": "down",
+      "bytes": 3317756,
+      "relative_mse": 0.0500069518148816,
+      "baseline_relative_mse": 0.05002505152127974,
+      "cosine": 0.9747076666326544,
+      "selected_candidate": "post_joint_identity"
+    }
+  ]
+}

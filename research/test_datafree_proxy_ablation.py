@@ -261,6 +261,25 @@ class DataFreeProxyTest(unittest.TestCase):
         metrics = output_metrics(reference, reference)
         self.assertEqual(metrics["relative_mse"], 0.0)
         self.assertAlmostEqual(metrics["cosine"], 1.0)
+    def test_hard_cap_accepts_first_feasible_candidate(self):
+        rng = np.random.default_rng(3601)
+        original = rng.standard_normal((128, 128)).astype(np.float32)
+        inner, suh, svh = regularize(original, "hard-cap-test")
+        role = {"role": "gate", "original": original, "tiles": all_tiles(inner),
+                "suh": suh.astype(np.float16), "svh": svh.astype(np.float16)}
+        rates = np.asarray([32, 34, 36, 38, 40], dtype=np.int64)
+        previous_rates, previous_target = combined.RATES, combined.TARGET_BPW
+        try:
+            combined.RATES = rates
+            combined.TARGET_BPW = 2.25
+            result = combined.evaluate(role, fixed_codebooks(rates), 1, False, 0, 0)
+        finally:
+            combined.RATES, combined.TARGET_BPW = previous_rates, previous_target
+        self.assertEqual(result["byte_cap"], 4608)
+        self.assertLessEqual(result["candidate_stream_bytes"], result["byte_cap"])
+        self.assertTrue(result["within_baseline_bytes"])
+        self.assertTrue(result["candidate_roundtrip"])
+
     def test_outer_evaluator_requires_explicit_guard_free_regression_permission(self):
         rng = np.random.default_rng(7019)
         original = rng.standard_normal((128, 128)).astype(np.float32)
@@ -327,7 +346,8 @@ class DataFreeProxyTest(unittest.TestCase):
                                              role["suh"], role["svh"], scale_payload=role.get("scale_payload"))
             Path(stream_path).write_bytes(stream)
             return {"candidate_metrics": reconstruction_metrics(role["original"], selected["public"]),
-                    "state_refinement": {"direction": selected["direction"]}}
+                    "state_refinement": {"direction": selected["direction"]},
+                    "candidate_stream_bytes": len(stream), "byte_cap": len(stream), "within_baseline_bytes": True}
 
         encoder = NativeRoleEncoder.__new__(NativeRoleEncoder)
         encoder.downstream = True
@@ -407,7 +427,8 @@ class DataFreeProxyTest(unittest.TestCase):
             stream = serialize_custom_stream(states, selection, flags, RATES, role["suh"], role["svh"],
                                              scale_payload=role.get("scale_payload"))
             Path(stream_path).write_bytes(stream)
-            return {"candidate_metrics": {"relative_mse": 0.0, "cosine": 1.0}}
+            return {"candidate_metrics": {"relative_mse": 0.0, "cosine": 1.0},
+                    "candidate_stream_bytes": len(stream), "byte_cap": len(stream), "within_baseline_bytes": True}
 
         encoder = NativeRoleEncoder.__new__(NativeRoleEncoder)
         encoder.downstream = False

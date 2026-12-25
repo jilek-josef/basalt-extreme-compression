@@ -5,7 +5,6 @@ from pathlib import Path
 
 import numpy as np
 
-from sparse_residual_v2_cached_scoring import _score_block as reference_score_block
 
 _LIBRARY = None
 
@@ -126,9 +125,9 @@ def score_block(block: dict, residual: np.ndarray, baseline_tiles: np.ndarray, a
 def parallel_score_blocks(cache: list[dict], residual: np.ndarray, baseline_tiles: np.ndarray,
                           alternatives: np.ndarray, executor) -> np.ndarray:
     output = np.empty((len(baseline_tiles), len(alternatives)), dtype=np.float64)
-    results = executor.map(lambda block: reference_score_block(block, residual, baseline_tiles, alternatives), cache)
-    for indices, scores in results:
-        output[indices] = scores
+    results = executor.map(lambda block: score_block(block, residual, baseline_tiles, alternatives, output), cache)
+    for _ in results:
+        pass
     return output
 
 

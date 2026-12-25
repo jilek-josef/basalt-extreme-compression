@@ -2,7 +2,7 @@
 
 Mechanical, weight-only compression experiments for DeepSeek-V4.1-Flash-1214. **MORAX** is the selected original-MSE research direction: a deterministic multi-start direct-MSE/downstream-refined fixed-table PAIR1 codec with full/short trellis searches, variable per-tile rates, and losslessly compressed FP16 scales.
 
-**Status: research code and partial measurements, not a finished model pack.** Four complete experts have been decoded and measured. The current codec has no full-model KLD, top-token agreement, perplexity, memory, or inference-speed result yet.
+**Status: MORAX-2.25 full-model encoding is in progress.** Four-expert codec research and real pack-pilot checks have passed. Full-model KLD, top-token agreement, perplexity, memory, and inference-speed measurements are pending.
 
 ## Results at a glance
 
@@ -10,10 +10,21 @@ Mechanical, weight-only compression experiments for DeepSeek-V4.1-Flash-1214. **
 
 Relative MSE is `mean((W - W_hat)^2) / mean(W^2)` against the original weights; lower is better. Cosine is the original/reconstructed weight-vector cosine similarity; higher is better. These are weight metrics, distinct from token-level KLD below.
 
+## MORAX-2.25 production run
+
+The full encode is running with an exact accounted cap: **3,317,756 payload bytes + 4 length-table bytes = 3,317,760 bytes per matrix**, using rates **32, 34, 36, 38, and 40**. Each expert has a **9,953,280-byte cap** across gate, up, and down. The writer checkpoints verified expert prefixes, reuses each loaded expert across all three roles, preserves non-expert sections byte-for-byte, and verifies all section hashes plus the final whole-file SHA-256.
+
+A real lean gate is byte-identical to its independently encoded bounded reference: MSE **0.050180667**, cosine **0.974624833**, SHA-256 `ee01827b1d7ac023ee362e1c401be31a88118caba67ae47b09ebaaa619f3c6ef`. A separate complete-expert pilot independently decoded all three saved roles and improved MSE over the bounded baseline in every role; its accounted size was **9,953,279 bytes**. See the [native lean result](results/morax-2.25-native-lean-gpu-decode-12051-gate.json) and [pack-pilot verification](results/morax-2.25-pilot-verification.json).
+
+The best measured queue uses ten persistent workers and reaches **8.9337s per role**, a **4.7646-day** projection at **400 W**, with **46.19% mean GPU utilization**, **22.58 effective CPU cores**, and **53.60 GiB sampled worker RAM**. A new CUDA gather/permutation decoder is **32.8× faster than the CPU lookup in the isolated full-geometry benchmark** and is bit-identical. See the [concurrency sweep](results/morax-2.25-concurrency.json) and [CUDA decode benchmark](results/morax-decode-native-bench.json).
+
+The native compressed-stream reader reconstructs the real MORAX gate and exact FP16 scales bit-for-bit and executes rows with the 32–40 alphabet. Full-engine ingestion, full-model KLD/top-1/PPL, memory, and inference speed remain pending. See the [native reader verification](results/morax-native-reader-verification.json).
+
 ### Versions and compression levels
 
 | Version | Weights evaluated | Expert bpw ↓ | Relative MSE ↓ | Cosine ↑ | Full-pack GiB |
 |---|---|---:|---:|---:|---:|
+| MORAX-2.25 lean gate pilot | 1 matrix | **2.250000 cap** | **0.050180667** | **0.974624833** | Encoding |
 | **Experimental lean MORAX-MSE VPAIR** | 4 experts, 12 matrices | ≤1.7600669 | **0.095339144** | **0.951138212** | Not encoded |
 | **MORAX: downstream-refined PAIR1 + compressed scales** | 4 experts, 12 matrices | **1.7600669** | **0.095345901** | **0.951134675** | Not encoded |
 | Previous: variable full/short PAIR1 + compressed scales | Same 4 experts | 1.7600669 | 0.095353035 | 0.951130826 | — |
@@ -152,7 +163,7 @@ cmake --build --preset release --target vpair_rows_test stq_pair1_parity --paral
 ctest --test-dir build --output-on-failure --parallel 1 -R '^(vpair_rows_test|stq_pair1_parity)$'
 ```
 
-Run those commands in `basalt/`. The separate working-source research suite previously reported 177 passed, one skipped, and 175 subtests passed. The newer focused checks reported **12 downstream-proxy, 5 full-pin CUDA, 4 STQ CPU/CUDA, 4 cosine-objective, 4 pack/scheduler, 2 CUDA-scorer, 3 source-semantics, and 1 scale-heldout tests passed** on the working source. The relevant public-snapshot checks also passed after building native helpers; the existing working-built Zig CPU library supplied the independent STQ reference. The complete research suite has **not** been revalidated on this public snapshot: optional helper libraries and private model/stream fixtures are needed for all of its tests. The latest focused run on this snapshot passed **18 downstream/objective tests and 5 PAIR1 pack tests**, including explicit outer-evaluator guard-free regression coverage and the n=36-centered rate-alphabet test.
+Run those commands in `basalt/`. The separate working-source research suite previously reported 177 passed, one skipped, and 175 subtests passed. The newer focused checks reported **12 downstream-proxy, 5 full-pin CUDA, 4 STQ CPU/CUDA, 4 cosine-objective, 4 pack/scheduler, 2 CUDA-scorer, 3 source-semantics, and 1 scale-heldout tests passed** on the working source. The relevant public-snapshot checks also passed after building native helpers; the existing working-built Zig CPU library supplied the independent STQ reference. The complete research suite has **not** been revalidated on this public snapshot: optional helper libraries and private model/stream fixtures are needed for all of its tests. The latest focused run on this snapshot passed **19 downstream/objective tests, 6 native-kernel tests, 5 PAIR1 pack tests, 3 CUDA-decode tests, and 2 pack-writer tests**, including outer-evaluator guard-free regression, hard-cap, and full-real-matrix CUDA-parity coverage. Basalt `vpair_rows_test` also passes with the MORAX 32–40 alphabet.
 
 Core research helpers can be built with CMake:
 

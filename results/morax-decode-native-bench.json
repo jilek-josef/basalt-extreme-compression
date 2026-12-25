@@ -1,0 +1,18 @@
+{
+  "rate_n": 36,
+  "tile_count": 46080,
+  "bitwise_identical": true,
+  "cpu": {
+    "min_seconds": 0.17817731702234596,
+    "median_seconds": 0.17944980098400265,
+    "mean_seconds": 0.1797716888499313
+  },
+  "gpu": {
+    "min_seconds": 0.005033210036344826,
+    "median_seconds": 0.005470925534609705,
+    "mean_seconds": 0.009950498002581298
+  },
+  "power_limit_watts": 400,
+  "compile_wall_seconds": 0.612,
+  "speedup_median": 32.800629408823525
+}

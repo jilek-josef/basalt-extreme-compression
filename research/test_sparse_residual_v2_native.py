@@ -3,6 +3,7 @@ from __future__ import annotations
 import unittest
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 from pathlib import Path
 
 import numpy as np
@@ -13,7 +14,7 @@ from ae_weight_screen import inverse_regularize as reference_inverse
 from quad_trellis import pack_states as reference_pack_states
 from sparse_residual_v2_cached_scoring import _score_block, build_operator_cache
 from sparse_residual_v2_native import (inverse_regularize, lagrangian_selection, native_scoring_compatible,
-                                       pack_states, parallel_score_blocks, repair_selection)
+                                       pack_states, parallel_score_blocks, repair_selection, score_block)
 from stq_datafree import all_tiles
 from sparse_residual_v2_variable_rate import lagrangian_selection as reference_selection
 from sparse_residual_v2_variable_rate import repair_selection as reference_repair
@@ -98,8 +99,10 @@ class NativeTest(unittest.TestCase):
         alternatives = np.asarray([baseline] + [all_tiles(rng.standard_normal((256, 256)).astype(np.float32))
                                                 for _ in range(9)])
         cache = build_operator_cache(suh, svh, 256, 256)
-        with ThreadPoolExecutor(max_workers=4) as executor:
+        with ThreadPoolExecutor(max_workers=4) as executor, \
+                patch("sparse_residual_v2_native.score_block", wraps=score_block) as native_score:
             actual = parallel_score_blocks(cache, residual, baseline, alternatives, executor)
+        self.assertEqual(native_score.call_count, len(cache))
         for block in cache:
             indices, expected = _score_block(block, residual, baseline, alternatives)
             np.testing.assert_array_equal(actual[indices], expected)

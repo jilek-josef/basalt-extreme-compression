@@ -1,6 +1,5 @@
 #include "basalt/kernels/cpu/vpair_reader.hpp"
 
-#include <array>
 #include <cstring>
 #include <fstream>
 #include <stdexcept>
@@ -45,8 +44,13 @@ VpairMatrix vpair_read(const std::string& path) {
         throw std::runtime_error("invalid VPAIR001 geometry");
     }
     const int rows = int(raw_rows), cols = int(raw_cols);
-    const std::array<uint8_t, 8> expected{24, 26, 28, 30, 32, 0, 0, 0};
-    if (std::memcmp(data.data() + 24, expected.data(), 8) != 0) throw std::runtime_error("unsupported VPAIR001 rate alphabet");
+    for (int option = 0; option < 5; ++option) {
+        const int rate = data[24 + option];
+        if (rate < 24 || rate > 64 || rate % 2 || (option > 0 && rate != data[24 + option - 1] + 2)) {
+            throw std::runtime_error("unsupported VPAIR001 rate alphabet");
+        }
+    }
+    if (data[29] != 0 || data[30] != 0 || data[31] != 0) throw std::runtime_error("invalid VPAIR001 alphabet padding");
     const uint64_t minimum_size = 32ull + tile_count + 5ull * 8 + 2ull * (raw_rows + raw_cols);
     if (data.size() < minimum_size) throw std::runtime_error("truncated VPAIR001 stream");
     VpairMatrix matrix{rows, cols, data, std::vector<size_t>(tile_count), std::vector<uint8_t>(tile_count),
@@ -63,7 +67,7 @@ VpairMatrix vpair_read(const std::string& path) {
         const uint64_t payload_bytes = load64(data.data() + position);
         position += 8;
         uint64_t consumed = 0;
-        const int rate = 24 + 2 * option;
+        const int rate = data[24 + option];
         while (consumed < payload_bytes) {
             if (position + 4 + 2 * rate > data.size()) throw std::runtime_error("truncated VPAIR001 tile payload");
             const uint32_t tile = load32(data.data() + position);
@@ -102,7 +106,7 @@ static int vpair_rows_file_impl(const char* path, const int16_t* qi, const float
             output[t] = out + size_t(t) * n_out;
         }
         std::vector<uint8_t> rates(matrix.options.size());
-        for (size_t tile = 0; tile < rates.size(); ++tile) rates[tile] = uint8_t(24 + 2 * matrix.options[tile]);
+        for (size_t tile = 0; tile < rates.size(); ++tile) rates[tile] = matrix.data[24 + matrix.options[tile]];
         const basalt::kernels::cpu::Exl3Isa isa = basalt::kernels::cpu::exl3_isa_ok(basalt::kernels::cpu::Exl3Isa::avx2)
             ? basalt::kernels::cpu::Exl3Isa::avx2 : basalt::kernels::cpu::Exl3Isa::scalar;
         basalt::kernels::cpu::stq_rows_variable(isa, matrix.data.data(), matrix.offsets.data(), rates.data(), n_in,
